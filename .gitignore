@@ -1,0 +1,19 @@
+# Local environment and sensitive data
+.env
+.env.*
+!.env.example
+config.php
+*.sql
+*.sql.gz
+*.log
+*.pem
+*.key
+*.p12
+*.pfx
+/vendor/
+/node_modules/
+/moodledata/
+/.idea/
+/.vscode/
+/.DS_Store
+Thumbs.db

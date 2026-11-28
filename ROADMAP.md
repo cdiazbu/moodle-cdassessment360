@@ -1,0 +1,16 @@
+# Roadmap (orientativo; no fechas comprometidas)
+
+| Etapa | Entregable | Estado |
+|---|---|---|
+| 0.1 | Auditoría, ADR, continuidad/migración, plan de pruebas | Pendiente |
+| 0.2 | Rúbricas versionadas y heteroevaluación manual | Pendiente |
+| 0.3 | Autoevaluación y visibilidad | Pendiente |
+| 0.4 | Coevaluación, moderación, cooperativa básica | Pendiente |
+| 0.5 | IA asistida e independiente, controles y evidencia | Pendiente |
+| 0.6 | Comparador 360 | Pendiente |
+| 0.7 | Feedback, mejora y reevaluación básica | Pendiente |
+| 0.8 | Integración con actividades y gradebook | Pendiente |
+| 0.9 | Estabilización, accesibilidad, privacidad, migración y documentación | Pendiente |
+| 1.0 | Candidata estable para Moodle Plugins Directory | Pendiente |
+
+Cada etapa requiere criterios de aceptación, pruebas reproducibles, revisión de seguridad y cambios documentados. No publicar por numeración únicamente. Priorizar flujo humano completo, comparador y propuestas IA revisables; funciones avanzadas de Studio excluidas.
