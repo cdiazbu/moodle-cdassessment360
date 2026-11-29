@@ -8,10 +8,12 @@ Feature: Close a teacher assessment against a versioned rubric
       | username | firstname | lastname |
       | instructor | Ana | Teacher |
       | learner | Alex | Student |
+      | peer | Bea | Student |
     And the following "course enrolments" exist:
       | user | course | role |
       | instructor | assess | editingteacher |
       | learner | assess | student |
+      | peer | assess | student |
     And the following "activities" exist:
       | activity | course | name |
       | cdassessment360 | assess | Oral presentation |
@@ -50,3 +52,25 @@ Feature: Close a teacher assessment against a versioned rubric
     When I am on the "Oral presentation" "cdassessment360 activity" page logged in as "learner"
     Then I should see "Published teacher assessment"
     And I should see "Self-assessment submitted"
+
+  Scenario: A manual allocation is visible to the assigned reviewer
+    Given I am on the "Oral presentation" "cdassessment360 activity" page logged in as "instructor"
+    When I click on "summary" "css_element"
+    And I set the following fields to these values:
+      | names[0] | Argument |
+      | levels0[0] | Missing |
+      | levels0[1] | Partial |
+      | levels0[2] | Supported |
+    And I press "Publish rubric version"
+    And I follow "Peer allocations"
+    And I set the field "Student reviewing" to "Alex Student"
+    And I set the field "Student assessed" to "Bea Student"
+    And I press "Assign peer review"
+    Then I should see "Peer review assigned."
+    When I am on the "Oral presentation" "cdassessment360 activity" page logged in as "learner"
+    And I follow "Peer allocations"
+    Then I should see "Bea Student" in the ".peer-recipients" "css_element"
+    When I am on the "Oral presentation" "cdassessment360 activity" page logged in as "peer"
+    And I follow "Peer allocations"
+    Then I should see "You have no peer allocations in this round."
+    And I should not see "Alex Student"

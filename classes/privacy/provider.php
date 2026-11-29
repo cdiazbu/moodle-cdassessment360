@@ -39,6 +39,9 @@ final class provider implements
     \core_privacy\local\metadata\provider,
     \core_privacy\local\request\core_userlist_provider,
     \core_privacy\local\request\plugin\provider {
+    /** @var array Tables with assessment participants in subjectid and evaluatorid. */
+    private const PARTICIPANT_TABLES = ['cdassessment360_result', 'cdassessment360_peer'];
+
     /**
      * Declare stored personal data.
      *
@@ -53,7 +56,11 @@ final class provider implements
             'perspective' => 'privacy:metadata:result:perspective',
             'state' => 'privacy:metadata:result:state',
             'timecreated' => 'privacy:metadata:result:timecreated',
-        ], 'privacy:metadata:result');
+        ], 'privacy:metadata:result')->add_database_table('cdassessment360_peer', [
+            'subjectid' => 'privacy:metadata:result:subjectid',
+            'evaluatorid' => 'privacy:metadata:result:evaluatorid',
+            'timecreated' => 'privacy:metadata:peer:timecreated',
+        ], 'privacy:metadata:peer');
     }
 
     /**
@@ -64,15 +71,17 @@ final class provider implements
      */
     public static function get_contexts_for_userid(int $userid): contextlist {
         $list = new contextlist();
-        $list->add_from_sql(
-            "SELECT c.id
+        foreach (self::PARTICIPANT_TABLES as $table) {
+            $list->add_from_sql(
+                "SELECT c.id
                FROM {context} c
                JOIN {course_modules} cm ON cm.id = c.instanceid
                JOIN {modules} m ON m.id = cm.module AND m.name = :component
-               JOIN {cdassessment360_result} r ON r.assessmentid = cm.instance
+               JOIN {{$table}} r ON r.assessmentid = cm.instance
               WHERE c.contextlevel = :level AND (r.subjectid = :subjectid OR r.evaluatorid = :evaluatorid)",
-            ['component' => 'cdassessment360', 'level' => CONTEXT_MODULE, 'subjectid' => $userid, 'evaluatorid' => $userid],
-        );
+                ['component' => 'cdassessment360', 'level' => CONTEXT_MODULE, 'subjectid' => $userid, 'evaluatorid' => $userid],
+            );
+        }
         return $list;
     }
 
@@ -86,12 +95,14 @@ final class provider implements
         if (!$instance) {
             return;
         }
-        foreach (['subjectid', 'evaluatorid'] as $field) {
-            $userlist->add_from_sql(
-                $field,
-                "SELECT $field FROM {cdassessment360_result} WHERE assessmentid = :id",
-                ['id' => $instance],
-            );
+        foreach (self::PARTICIPANT_TABLES as $table) {
+            foreach (['subjectid', 'evaluatorid'] as $field) {
+                $userlist->add_from_sql(
+                    $field,
+                    "SELECT $field FROM {{$table}} WHERE assessmentid = :id",
+                    ['id' => $instance],
+                );
+            }
         }
     }
 
@@ -136,6 +147,26 @@ final class provider implements
                     $data,
                 );
             }
+            $allocations = $DB->get_records_sql(
+                "SELECT p.id, p.subjectid, p.evaluatorid, p.timecreated, r.revision
+                   FROM {cdassessment360_peer} p
+                   JOIN {cdassessment360_rubric} r ON r.id = p.rubricid AND r.assessmentid = p.assessmentid
+                  WHERE p.assessmentid = :id AND (p.subjectid = :subject OR p.evaluatorid = :evaluator)
+               ORDER BY p.id",
+                ['id' => $id, 'subject' => $userid, 'evaluator' => $userid],
+            );
+            $number = 0;
+            foreach ($allocations as $allocation) {
+                writer::with_context($context)->export_data(
+                    [get_string('peerallocations', 'mod_cdassessment360'), (string)(++$number)],
+                    (object)[
+                        'version' => $allocation->revision,
+                        'recipient' => (int)$allocation->subjectid === (int)$userid,
+                        'reviewer' => (int)$allocation->evaluatorid === (int)$userid,
+                        'assigned' => \core_privacy\local\request\transform::datetime($allocation->timecreated),
+                    ],
+                );
+            }
         }
     }
 
@@ -148,7 +179,9 @@ final class provider implements
         global $DB;
         $id = self::instance_id($context);
         if ($id) {
-            $DB->delete_records('cdassessment360_result', ['assessmentid' => $id]);
+            foreach (self::PARTICIPANT_TABLES as $table) {
+                $DB->delete_records($table, ['assessmentid' => $id]);
+            }
         }
     }
 
@@ -186,11 +219,13 @@ final class provider implements
         }
         [$subjectsql, $subjects] = $DB->get_in_or_equal($ids, SQL_PARAMS_NAMED, 's');
         [$evaluatorsql, $evaluators] = $DB->get_in_or_equal($ids, SQL_PARAMS_NAMED, 'e');
-        $DB->delete_records_select(
-            'cdassessment360_result',
-            "assessmentid = :id AND (subjectid $subjectsql OR evaluatorid $evaluatorsql)",
-            ['id' => $id] + $subjects + $evaluators,
-        );
+        foreach (self::PARTICIPANT_TABLES as $table) {
+            $DB->delete_records_select(
+                $table,
+                "assessmentid = :id AND (subjectid $subjectsql OR evaluatorid $evaluatorsql)",
+                ['id' => $id] + $subjects + $evaluators,
+            );
+        }
     }
 
     /**

@@ -1,0 +1,65 @@
+{{!
+    This file is part of Moodle - https://moodle.org/
+    SPDX-License-Identifier: GPL-3.0-or-later
+}}
+{{!
+    @template mod_cdassessment360/peer_allocations
+
+    Manual peer allocations.
+
+    Example context (json):
+    {
+        "url": "/mod/cdassessment360/peer.php?id=4",
+        "back": "/mod/cdassessment360/view.php?id=4",
+        "teacher": false
+    }
+}}
+<h2>{{#str}} peerallocations, mod_cdassessment360 {{/str}}</h2>
+<p><a href="{{back}}">{{#str}} backtoassessment, mod_cdassessment360 {{/str}}</a></p>
+{{#error}}<div class="alert alert-danger" role="alert">{{error}}</div>{{/error}}
+{{#version}}<p>{{version}}</p>{{/version}}
+{{^version}}<p>{{#str}} norubric, mod_cdassessment360 {{/str}}</p>{{/version}}
+{{#teacher}}
+{{#canassign}}
+<form method="post" action="{{url}}" class="mb-4">
+    <input type="hidden" name="sesskey" value="{{sesskey}}">
+    <input type="hidden" name="rubricid" value="{{rubricid}}">
+    <div class="mb-3">
+        <label for="peer-reviewer">{{#str}} peerreviewer, mod_cdassessment360 {{/str}}</label>
+        <select class="form-select custom-select" id="peer-reviewer" name="reviewer" required>
+            <option value="">{{#str}} choose, mod_cdassessment360 {{/str}}</option>
+            {{#students}}<option value="{{id}}">{{name}}</option>{{/students}}
+        </select>
+    </div>
+    <div class="mb-3">
+        <label for="peer-recipient">{{#str}} peerrecipient, mod_cdassessment360 {{/str}}</label>
+        <select class="form-select custom-select" id="peer-recipient" name="recipient" required>
+            <option value="">{{#str}} choose, mod_cdassessment360 {{/str}}</option>
+            {{#students}}<option value="{{id}}">{{name}}</option>{{/students}}
+        </select>
+    </div>
+    <button class="btn btn-primary" type="submit">{{#str}} assignpeer, mod_cdassessment360 {{/str}}</button>
+</form>
+{{/canassign}}
+{{#hasallocations}}
+<table class="table">
+    <thead>
+        <tr>
+            <th scope="col">{{#str}} peerreviewer, mod_cdassessment360 {{/str}}</th>
+            <th scope="col">{{#str}} peerrecipient, mod_cdassessment360 {{/str}}</th>
+        </tr>
+    </thead>
+    <tbody>
+        {{#allocations}}<tr><td>{{reviewer}}</td><td>{{recipient}}</td></tr>{{/allocations}}
+    </tbody>
+</table>
+{{/hasallocations}}
+{{/teacher}}
+{{^teacher}}
+    {{#hasrecipients}}
+    <ul class="peer-recipients">
+        {{#recipients}}<li>{{name}}</li>{{/recipients}}
+    </ul>
+    {{/hasrecipients}}
+    {{^hasrecipients}}<p>{{#str}} nopeerallocations, mod_cdassessment360 {{/str}}</p>{{/hasrecipients}}
+{{/teacher}}

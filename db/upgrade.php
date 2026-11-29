@@ -53,5 +53,22 @@ function xmldb_cdassessment360_upgrade($oldversion): bool {
         }
         upgrade_mod_savepoint(true, 2026112901, 'cdassessment360');
     }
+    if ($oldversion < 2026112902) {
+        $table = new xmldb_table('cdassessment360_peer');
+        $table->add_field('id', XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL, XMLDB_SEQUENCE);
+        foreach (['assessmentid', 'rubricid', 'evaluatorid', 'subjectid', 'timecreated'] as $name) {
+            $table->add_field($name, XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL);
+        }
+        $table->add_key('primary', XMLDB_KEY_PRIMARY, ['id']);
+        $table->add_key('assessmentid', XMLDB_KEY_FOREIGN, ['assessmentid'], 'cdassessment360', ['id']);
+        $table->add_key('rubricid', XMLDB_KEY_FOREIGN, ['rubricid'], 'cdassessment360_rubric', ['id']);
+        $table->add_key('evaluatorid', XMLDB_KEY_FOREIGN, ['evaluatorid'], 'user', ['id']);
+        $table->add_key('subjectid', XMLDB_KEY_FOREIGN, ['subjectid'], 'user', ['id']);
+        $table->add_index('rubric_pair', XMLDB_INDEX_UNIQUE, ['rubricid', 'evaluatorid', 'subjectid']);
+        if (!$manager->table_exists($table)) {
+            $manager->create_table($table);
+        }
+        upgrade_mod_savepoint(true, 2026112902, 'cdassessment360');
+    }
     return true;
 }

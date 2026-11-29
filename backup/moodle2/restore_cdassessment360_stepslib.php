@@ -39,8 +39,28 @@ class restore_cdassessment360_activity_structure_step extends restore_activity_s
         ];
         if ($this->get_setting_value('userinfo')) {
             $paths[] = new restore_path_element('cdassessment360_result', "$root/rubrics/rubric/results/result");
+            $paths[] = new restore_path_element('cdassessment360_peer', "$root/rubrics/rubric/peerallocations/peerallocation");
         }
         return $this->prepare_activity_structure($paths);
+    }
+
+    /**
+     * Restore a peer allocation with both student mappings.
+     *
+     * @param array $data Original peer allocation
+     */
+    protected function process_cdassessment360_peer($data) {
+        global $DB;
+        $data = (object)$data;
+        unset($data->id);
+        $data->subjectid = $this->get_mappingid('user', $data->subjectid);
+        $data->evaluatorid = $this->get_mappingid('user', $data->evaluatorid);
+        if (!$data->subjectid || !$data->evaluatorid) {
+            return;
+        }
+        $data->assessmentid = $this->get_new_parentid('cdassessment360');
+        $data->rubricid = $this->get_new_parentid('cdassessment360_rubric');
+        $DB->insert_record('cdassessment360_peer', $data);
     }
 
     /**

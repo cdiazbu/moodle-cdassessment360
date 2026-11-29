@@ -34,6 +34,7 @@ use moodle_exception;
  * Covers the first manual evaluation flow through the activity service.
  *
  * @covers \mod_cdassessment360\manual_assessment
+ * @covers \mod_cdassessment360\peer_allocations
  * @covers \mod_cdassessment360\privacy\provider
  */
 final class manual_assessment_test extends advanced_testcase {
@@ -213,6 +214,61 @@ final class manual_assessment_test extends advanced_testcase {
         $this->setUser($student);
         $this->expectException(\required_capability_exception::class);
         $service->release($subject, $result);
+    }
+
+    /**
+     * An allocation is scoped to its reviewer and version and is removed by privacy deletion.
+     */
+    public function test_peer_allocation_visibility_and_privacy(): void {
+        $this->resetAfterTest();
+        [$course, $teacher, $student, $context, $manual] = $this->scenario();
+        $generator = $this->getDataGenerator();
+        $recipient = $generator->create_user();
+        $generator->enrol_user($recipient->id, $course->id, 'student');
+        $service = new peer_allocations($context);
+        $this->setUser($teacher);
+        $version = $manual->publish(0, ['Argument'], [['Missing', 'Partial', 'Supported']]);
+        $assignment = $service->assign($version, (int)$student->id, (int)$recipient->id);
+        self::assertSame($assignment, $service->assign($version, (int)$student->id, (int)$recipient->id));
+        self::assertArrayHasKey($assignment, $service->teaching_allocations());
+        $this->setUser($recipient);
+        self::assertSame([], $service->my_recipients());
+        self::assertSame([(int)$context->id], array_map(
+            'intval', provider::get_contexts_for_userid((int)$recipient->id)->get_contextids(),
+        ));
+        $this->setUser($student);
+        self::assertArrayHasKey($recipient->id, $service->my_recipients());
+        $this->setUser($teacher);
+        $second = $manual->publish($version, ['Evidence'], [['None', 'Some', 'Strong']]);
+        $this->setUser($student);
+        self::assertSame([], $service->my_recipients());
+        $this->setUser($teacher);
+        $service->assign($second, (int)$student->id, (int)$recipient->id);
+        $list = new approved_contextlist($recipient, 'mod_cdassessment360', [$context->id]);
+        provider::delete_data_for_user($list);
+        self::assertSame([], $service->teaching_allocations());
+    }
+
+    /**
+     * Separate groups require a common group, even for a teacher with broad access.
+     */
+    public function test_peer_allocation_rejects_different_groups(): void {
+        $this->resetAfterTest();
+        [$course, $teacher, $student, $context, $manual] = $this->scenario(SEPARATEGROUPS);
+        $generator = $this->getDataGenerator();
+        $recipient = $generator->create_user();
+        $generator->enrol_user($recipient->id, $course->id, 'student');
+        $first = $generator->create_group(['courseid' => $course->id]);
+        $second = $generator->create_group(['courseid' => $course->id]);
+        $generator->create_group_member(['groupid' => $first->id, 'userid' => $student->id]);
+        $generator->create_group_member(['groupid' => $second->id, 'userid' => $recipient->id]);
+        $this->setUser($teacher);
+        self::assertTrue(has_capability('moodle/site:accessallgroups', $context));
+        $version = $manual->publish(0, ['Argument'], [['Missing', 'Partial', 'Supported']]);
+        $service = new peer_allocations($context);
+        $this->expectException(moodle_exception::class);
+        $this->expectExceptionMessage(get_string('invalidpeerpair', 'mod_cdassessment360'));
+        $service->assign($version, (int)$student->id, (int)$recipient->id);
     }
 
     /**

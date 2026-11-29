@@ -23,6 +23,8 @@
  */
 
 $string['alreadyclosed'] = 'Esta evaluación ya está cerrada para esta versión.';
+$string['assignpeer'] = 'Asignar coevaluación';
+$string['backtoassessment'] = 'Volver a la actividad';
 $string['busy'] = 'La actividad está ocupada. Inténtalo de nuevo.';
 $string['cdassessment360:addinstance'] = 'Añadir una actividad CD Assessment 360';
 $string['cdassessment360:besubject'] = 'Participar como estudiante evaluado';
@@ -44,14 +46,22 @@ $string['editrubric'] = 'Editar rúbrica';
 $string['evaluate'] = 'Evaluación docente';
 $string['history'] = 'Evaluaciones cerradas';
 $string['invalidlevels'] = 'Selecciona un nivel válido para cada criterio.';
+$string['invalidpeerpair'] = 'Selecciona dos estudiantes distintos que puedan participar. En grupos separados deben compartir grupo.';
 $string['invalidrubric'] = 'Usa nombres de criterio distintos (hasta 100 caracteres) y tres descriptores distintos por criterio (hasta 500 caracteres cada uno).';
 $string['invalidsubject'] = 'Este estudiante no está disponible en esta actividad.';
 $string['level'] = 'Nivel {$a}';
 $string['modulename'] = 'CD Assessment 360 AI';
 $string['modulenameplural'] = 'Actividades CD Assessment 360';
+$string['nopeerallocations'] = 'No tienes asignaciones de coevaluación en esta ronda.';
 $string['norubric'] = 'La rúbrica está pendiente de publicación.';
+$string['peerallocations'] = 'Asignaciones de coevaluación';
+$string['peerassigned'] = 'Coevaluación asignada.';
+$string['peerrecipient'] = 'Estudiante evaluado';
+$string['peerreviewer'] = 'Estudiante evaluador';
 $string['pluginadministration'] = 'Administración de CD Assessment 360';
 $string['pluginname'] = 'CD Assessment 360 AI';
+$string['privacy:metadata:peer'] = 'Asignaciones manuales de coevaluación.';
+$string['privacy:metadata:peer:timecreated'] = 'Momento de asignación de la coevaluación.';
 $string['privacy:metadata:result'] = 'Evaluaciones docentes cerradas y su autoría.';
 $string['privacy:metadata:result:evaluatorid'] = 'Docente que cerró la evaluación.';
 $string['privacy:metadata:result:perspective'] = 'Indica si es una evaluación docente o una autoevaluación.';
