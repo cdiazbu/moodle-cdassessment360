@@ -352,6 +352,69 @@ final class manual_assessment_test extends advanced_testcase {
     }
 
     /**
+     * Restore a peer review with its original submission and an anonymised decision.
+     */
+    public function test_peer_review_backup_with_users(): void {
+        global $CFG, $DB, $USER;
+        require_once($CFG->dirroot . '/backup/util/includes/backup_includes.php');
+        require_once($CFG->dirroot . '/backup/util/includes/restore_includes.php');
+        $this->resetAfterTest();
+        [$course, $teacher, $student, $context, $manual] = $this->scenario();
+        $generator = $this->getDataGenerator();
+        $recipient = $generator->create_user();
+        $generator->enrol_user($recipient->id, $course->id, 'student');
+        $allocations = new peer_allocations($context);
+        $reviews = new peer_reviews($context);
+        $this->setUser($teacher);
+        $version = $manual->publish(0, ['Argument'], [['Missing', 'Partial', 'Supported']]);
+        $peer = $allocations->assign($version, (int)$student->id, (int)$recipient->id);
+        $this->setUser($student);
+        $reviews->submit($peer, 0, [2]);
+        $this->setUser($teacher);
+        $reviews->moderate($peer, 1, peer_reviews::PUBLISHED, 0);
+        $list = new approved_contextlist($teacher, 'mod_cdassessment360', [$context->id]);
+        provider::delete_data_for_user($list);
+
+        $this->setAdminUser();
+        $CFG->keeptempdirectoriesonbackup = true;
+        $backup = new \backup_controller(
+            \backup::TYPE_1ACTIVITY,
+            $context->instanceid,
+            \backup::FORMAT_MOODLE,
+            \backup::INTERACTIVE_NO,
+            \backup::MODE_GENERAL,
+            $USER->id,
+        );
+        $backup->get_plan()->get_setting('users')->set_value(true);
+        $backupid = $backup->get_backupid();
+        $backup->execute_plan();
+        $backup->destroy();
+        $destination = $generator->create_course();
+        $restore = new \restore_controller(
+            $backupid,
+            $destination->id,
+            \backup::INTERACTIVE_NO,
+            \backup::MODE_GENERAL,
+            $USER->id,
+            \backup::TARGET_CURRENT_ADDING,
+        );
+        $restore->execute_precheck();
+        $restore->execute_plan();
+        $restore->destroy();
+
+        $newid = $DB->get_field('cdassessment360', 'id', ['course' => $destination->id], MUST_EXIST);
+        $restored = $DB->get_record('cdassessment360_peer', ['assessmentid' => $newid], '*', MUST_EXIST);
+        self::assertNotEquals($peer, $restored->id);
+        self::assertEquals($recipient->id, $restored->subjectid);
+        $events = array_values($DB->get_records('cdassessment360_peerevent', ['peerid' => $restored->id], 'revision ASC'));
+        self::assertCount(2, $events);
+        self::assertSame('[2]', $events[0]->selections);
+        self::assertEquals($student->id, $events[0]->actorid);
+        self::assertSame(peer_reviews::PUBLISHED, (int)$events[1]->state);
+        self::assertNull($events[1]->actorid);
+    }
+
+    /**
      * Prepare one activity with standard teacher and student roles.
      *
      * @param int $groupmode Forced course group mode

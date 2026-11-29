@@ -254,16 +254,18 @@ final class provider implements
         global $DB;
         $id = self::instance_id($context);
         if ($id) {
-            $DB->delete_records_subquery(
-                'cdassessment360_peerevent',
-                'peerid',
-                'p',
-                'SELECT p.id FROM {cdassessment360_peer} p WHERE p.assessmentid = :id',
-                ['id' => $id],
-            );
-            foreach (self::PARTICIPANT_TABLES as $table) {
-                $DB->delete_records($table, ['assessmentid' => $id]);
-            }
+            self::write($id, function () use ($DB, $id): void {
+                $DB->delete_records_subquery(
+                    'cdassessment360_peerevent',
+                    'peerid',
+                    'p',
+                    'SELECT p.id FROM {cdassessment360_peer} p WHERE p.assessmentid = :id',
+                    ['id' => $id],
+                );
+                foreach (self::PARTICIPANT_TABLES as $table) {
+                    $DB->delete_records($table, ['assessmentid' => $id]);
+                }
+            });
         }
     }
 
@@ -302,28 +304,56 @@ final class provider implements
         [$subjectsql, $subjects] = $DB->get_in_or_equal($ids, SQL_PARAMS_NAMED, 's');
         [$evaluatorsql, $evaluators] = $DB->get_in_or_equal($ids, SQL_PARAMS_NAMED, 'e');
         $params = ['id' => $id] + $subjects + $evaluators;
-        $DB->delete_records_subquery(
-            'cdassessment360_peerevent',
-            'peerid',
-            'p',
-            "SELECT p.id FROM {cdassessment360_peer} p
-              WHERE p.assessmentid = :id AND (p.subjectid $subjectsql OR p.evaluatorid $evaluatorsql)",
-            $params,
-        );
         [$actorsql, $actors] = $DB->get_in_or_equal($ids, SQL_PARAMS_NAMED, 'a');
-        $DB->set_field_select(
-            'cdassessment360_peerevent',
-            'actorid',
-            null,
-            "actorid $actorsql AND peerid IN (SELECT id FROM {cdassessment360_peer} WHERE assessmentid = :activity)",
-            ['activity' => $id] + $actors,
-        );
-        foreach (self::PARTICIPANT_TABLES as $table) {
-            $DB->delete_records_select(
-                $table,
-                "assessmentid = :id AND (subjectid $subjectsql OR evaluatorid $evaluatorsql)",
+        self::write($id, function () use ($DB, $id, $subjectsql, $evaluatorsql, $params, $actorsql, $actors): void {
+            $DB->delete_records_subquery(
+                'cdassessment360_peerevent',
+                'peerid',
+                'p',
+                "SELECT p.id FROM {cdassessment360_peer} p
+                  WHERE p.assessmentid = :id AND (p.subjectid $subjectsql OR p.evaluatorid $evaluatorsql)",
                 $params,
             );
+            $DB->set_field_select(
+                'cdassessment360_peerevent',
+                'actorid',
+                null,
+                "actorid $actorsql AND peerid IN (SELECT id FROM {cdassessment360_peer} WHERE assessmentid = :activity)",
+                ['activity' => $id] + $actors,
+            );
+            foreach (self::PARTICIPANT_TABLES as $table) {
+                $DB->delete_records_select(
+                    $table,
+                    "assessmentid = :id AND (subjectid $subjectsql OR evaluatorid $evaluatorsql)",
+                    $params,
+                );
+            }
+        });
+    }
+
+    /**
+     * Apply a privacy deletion atomically and serialise it with submissions.
+     *
+     * @param int $id Activity instance
+     * @param callable $operation Deletion for approved users and context
+     */
+    private static function write(int $id, callable $operation): void {
+        global $DB;
+        $factory = \core\lock\lock_config::get_lock_factory('mod_cdassessment360');
+        $lock = $factory->get_lock((string)$id, 10);
+        if (!$lock) {
+            throw new \moodle_exception('busy', 'mod_cdassessment360');
+        }
+        try {
+            $transaction = $DB->start_delegated_transaction();
+            try {
+                $operation();
+                $transaction->allow_commit();
+            } catch (\Throwable $exception) {
+                $transaction->rollback($exception);
+            }
+        } finally {
+            $lock->release();
         }
     }
 
