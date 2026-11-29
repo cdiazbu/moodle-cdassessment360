@@ -22,3 +22,7 @@ En un Moodle 4.5 de pruebas, instalar el árbol del plugin en `mod/cdassessment3
 5. Como docente, abrir el historial del estudiante y pulsar **Publicar evaluación docente** para que la vea el destinatario. La integración con el libro está prevista en A10.
 
 La valoración manual guarda niveles y autoría docente dentro de la actividad. El flujo funciona sin proveedor de IA. La importación de rúbricas nativas de Tarea queda pendiente del ensayo previsto en el ADR.
+
+## Coevaluación individual
+
+Publicar una rúbrica y abrir **Asignaciones de coevaluación**. Como docente, elegir un revisor y un destinatario. El revisor abre su asignación y envía un nivel por criterio. En **Detalles de coevaluación**, el docente puede publicar, devolver con motivo o excluir. El destinatario consulta solo las coevaluaciones publicadas. El historial docente conserva los envíos y las decisiones.

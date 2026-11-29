@@ -81,3 +81,13 @@ En Moodle 4.5.16+, PHP 8.3.37, PostgreSQL 17.12 y MariaDB 10.11.20, PHPUnit pas�
 El ensayo de upgrade desde A05 vuelve a comprobar que la valoración anterior conserva el nivel y sigue privada. Las primeras ejecuciones detectaron un error de formato en una aserción de privacidad. La corrección solo reformateó esa aserción. [Primera ejecución con 46 aserciones](https://github.com/cdiazbu/moodle-cdassessment360/actions/runs/46255657907)
 
 Pendientes en A07: envío de coevaluaciones, decisiones de moderación, trabajo grupal y contribuciones, autorización de archivos y validación de restauración con usuarios. La página de asignaciones no da acceso a entregas ni a informes de valoración.
+
+## A07 · Envío y moderación de coevaluaciones · 29 de noviembre de 2026
+
+El commit `4a50733` ejecutó PHP lint, Moodle PHPCS, PHPDoc, Mustache y PHPUnit en Moodle 4.5.16+, PHP 8.3.37, PostgreSQL 17.12 y MariaDB 10.11.20. Cada BD pasó 13 pruebas y 69 aserciones. Behat en Chrome pasó dos escenarios y 84 pasos. [CI del código](https://github.com/cdiazbu/moodle-cdassessment360/actions/runs/46286172146)
+
+La suite verifica la invisibilidad antes de publicar, la devolución motivada, el reenvío con conservación del original, la exclusión, el acceso por rol y la omisión de identidad en la vista del destinatario. Verifica el borrado de eventos del participante y la anonimización del moderador. El ensayo de copia con usuarios restauró el envío y su decisión en otro curso, conservó al revisor y mantuvo anonimizado al moderador. Las pruebas usan datos ficticios. La prueba de actualización del workflow conserva la evaluación docente de A05.
+
+La primera ejecución en MariaDB detectó un alias de columna incorrecto en la subconsulta de borrado. Se corrigió para la interfaz DML común y se repitió la matriz. [Ejecución inicial](https://github.com/cdiazbu/moodle-cdassessment360/actions/runs/46285834327)
+
+Quedan pendientes el trabajo cooperativo, la autorización de archivos y el ensayo de restauración de esos futuros tipos de datos. La vista del destinatario oculta nombres, fechas e identificadores, pero en grupos pequeños el alumnado podría deducir quién evaluó por el contexto.
