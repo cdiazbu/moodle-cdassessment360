@@ -258,8 +258,8 @@ final class provider implements
                 $DB->delete_records_subquery(
                     'cdassessment360_peerevent',
                     'peerid',
-                    'p',
-                    'SELECT p.id FROM {cdassessment360_peer} p WHERE p.assessmentid = :id',
+                    'id',
+                    'SELECT id FROM {cdassessment360_peer} WHERE assessmentid = :id',
                     ['id' => $id],
                 );
                 foreach (self::PARTICIPANT_TABLES as $table) {
@@ -309,7 +309,7 @@ final class provider implements
             $DB->delete_records_subquery(
                 'cdassessment360_peerevent',
                 'peerid',
-                'p',
+                'id',
                 "SELECT p.id FROM {cdassessment360_peer} p
                   WHERE p.assessmentid = :id AND (p.subjectid $subjectsql OR p.evaluatorid $evaluatorsql)",
                 $params,

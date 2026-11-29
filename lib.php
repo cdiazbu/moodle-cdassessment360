@@ -82,8 +82,8 @@ function cdassessment360_delete_instance($id): bool {
             $DB->delete_records_subquery(
                 'cdassessment360_peerevent',
                 'peerid',
-                'p',
-                'SELECT p.id FROM {cdassessment360_peer} p WHERE p.assessmentid = :id',
+                'id',
+                'SELECT id FROM {cdassessment360_peer} WHERE assessmentid = :id',
                 ['id' => $id],
             );
             $DB->delete_records('cdassessment360_peer', ['assessmentid' => $id]);

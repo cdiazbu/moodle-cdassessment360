@@ -11,3 +11,5 @@
 - Autoevaluación con borradores privados, envío con cierre y publicación explícita de la evaluación docente al destinatario. La actualización conserva como privadas las valoraciones de A05.
 
 - Primera entrega de A07 con asignaciones manuales de pares por versión. Se comprueban matrícula, ámbito docente y grupo compartido. La lista del estudiante muestra solo a quién debe evaluar.
+
+- Coevaluación individual por criterio, con devolución motivada, reenvío que conserva el original, exclusión y publicación con identidad reservada al ámbito docente.
