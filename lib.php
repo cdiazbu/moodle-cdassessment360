@@ -80,10 +80,14 @@ function cdassessment360_delete_instance($id): bool {
             return false;
         }
         $transaction = $DB->start_delegated_transaction();
-        $DB->delete_records('cdassessment360_result', ['assessmentid' => $id]);
-        $DB->delete_records('cdassessment360_rubric', ['assessmentid' => $id]);
-        $DB->delete_records('cdassessment360', ['id' => $id]);
-        $transaction->allow_commit();
+        try {
+            $DB->delete_records('cdassessment360_result', ['assessmentid' => $id]);
+            $DB->delete_records('cdassessment360_rubric', ['assessmentid' => $id]);
+            $DB->delete_records('cdassessment360', ['id' => $id]);
+            $transaction->allow_commit();
+        } catch (Throwable $exception) {
+            $transaction->rollback($exception);
+        }
         return true;
     } finally {
         $lock->release();

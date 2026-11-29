@@ -1,0 +1,38 @@
+@mod @mod_cdassessment360 @javascript
+Feature: Close a teacher assessment against a versioned rubric
+  Background:
+    Given the following "courses" exist:
+      | fullname | shortname | category |
+      | Assessment course | assess | 0 |
+    And the following "users" exist:
+      | username | firstname | lastname |
+      | instructor | Ana | Teacher |
+      | learner | Alex | Student |
+    And the following "course enrolments" exist:
+      | user | course | role |
+      | instructor | assess | editingteacher |
+      | learner | assess | student |
+    And the following "activities" exist:
+      | activity | course | name |
+      | cdassessment360 | assess | Oral presentation |
+
+  Scenario: A teacher closes an assessment and a student sees the restricted landing page
+    Given I am on the "Oral presentation" "cdassessment360 activity" page logged in as "instructor"
+    When I click on "summary" "css_element"
+    And I set the following fields to these values:
+      | names[0] | Argument |
+      | levels0[0] | Missing |
+      | levels0[1] | Partial |
+      | levels0[2] | Supported |
+    And I press "Publish rubric version"
+    Then I should see "Rubric version 1"
+    When I set the field "Choose a student" to "Alex Student"
+    And I press "Open assessment"
+    And I set the field "Argument" to "Supported"
+    And I press "Close teacher assessment"
+    Then I should see "Closed assessments"
+    And I should see "Supported" in the "dl" "css_element"
+    When I am on the "Oral presentation" "cdassessment360 activity" page logged in as "learner"
+    Then I should see "Your teacher manages assessment in this activity."
+    And I should not see "Closed assessments"
+    And I should not see "Supported"

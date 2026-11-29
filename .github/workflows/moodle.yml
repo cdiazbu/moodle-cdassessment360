@@ -51,6 +51,7 @@ jobs:
           ini-values: max_input_vars=5000
           coverage: none
       - name: Install the isolated test site
+        id: install
         env:
           DB: ${{ matrix.db }}
           DB_USER: ${{ matrix.db == 'pgsql' && 'postgres' || 'root' }}
@@ -61,10 +62,21 @@ jobs:
           export NVM_DIR="$HOME/.nvm"
           ci/bin/moodle-plugin-ci install --repo="$GITHUB_WORKSPACE/core-source" --branch=audit-baseline --plugin=./plugin --db-host=127.0.0.1
           test "$(git -C moodle rev-parse HEAD)" = "$(git -C core-source rev-parse HEAD)"
-      - name: Run syntax, coding standards and activity tests
-        run: |
-          ci/bin/moodle-plugin-ci phplint
-          ci/bin/moodle-plugin-ci phpcs --max-warnings 0
-          ci/bin/moodle-plugin-ci phpdoc
-          ci/bin/moodle-plugin-ci mustache
-          ci/bin/moodle-plugin-ci phpunit
+      - name: PHP syntax
+        if: ${{ !cancelled() && steps.install.outcome == 'success' }}
+        run: ci/bin/moodle-plugin-ci phplint
+      - name: Moodle coding standards
+        if: ${{ !cancelled() && steps.install.outcome == 'success' }}
+        run: ci/bin/moodle-plugin-ci phpcs --max-warnings 0
+      - name: PHPDoc
+        if: ${{ !cancelled() && steps.install.outcome == 'success' }}
+        run: ci/bin/moodle-plugin-ci phpdoc
+      - name: Mustache
+        if: ${{ !cancelled() && steps.install.outcome == 'success' }}
+        run: ci/bin/moodle-plugin-ci mustache
+      - name: PHPUnit
+        if: ${{ !cancelled() && steps.install.outcome == 'success' }}
+        run: ci/bin/moodle-plugin-ci phpunit
+      - name: Behat in Chrome
+        if: ${{ !cancelled() && steps.install.outcome == 'success' && matrix.db == 'pgsql' }}
+        run: ci/bin/moodle-plugin-ci behat --profile chrome

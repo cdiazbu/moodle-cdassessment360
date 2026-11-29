@@ -26,6 +26,7 @@ namespace mod_cdassessment360;
 
 use advanced_testcase;
 use context_module;
+use core_privacy\local\request\approved_contextlist;
 use mod_cdassessment360\privacy\provider;
 use moodle_exception;
 
@@ -97,6 +98,37 @@ final class manual_assessment_test extends advanced_testcase {
         $this->expectException(moodle_exception::class);
         $this->expectExceptionMessage(get_string('invalidsubject', 'mod_cdassessment360'));
         $service->close($version, (int)$student->id, [1]);
+    }
+
+    /** Moodle duplication preserves the rubric without copying personal records. */
+    public function test_duplicate_without_user_data(): void {
+        global $CFG, $DB;
+        require_once($CFG->dirroot . '/course/lib.php');
+        $this->resetAfterTest();
+        [$course, $teacher, $student, $context, $service] = $this->scenario();
+        $this->setUser($teacher);
+        $version = $service->publish(0, ['Argument'], [['Missing', 'Partial', 'Supported']]);
+        $service->close($version, (int)$student->id, [2]);
+        $this->setAdminUser();
+        $copy = duplicate_module($course, get_fast_modinfo($course)->get_cm($context->instanceid));
+        $copiedservice = new manual_assessment(context_module::instance($copy->id));
+        self::assertSame($service->current_rubric()->definition, $copiedservice->current_rubric()->definition);
+        self::assertNotEquals($version, $copiedservice->current_rubric()->id);
+        self::assertFalse($DB->record_exists('cdassessment360_result', ['assessmentid' => $copy->instance]));
+    }
+
+    /** A privacy request for the evaluator removes the assessment and preserves its rubric. */
+    public function test_privacy_deletion_for_evaluator(): void {
+        global $DB;
+        $this->resetAfterTest();
+        [, $teacher, $student, $context, $service] = $this->scenario();
+        $this->setUser($teacher);
+        $version = $service->publish(0, ['Argument'], [['Missing', 'Partial', 'Supported']]);
+        $result = $service->close($version, (int)$student->id, [2]);
+        $list = new approved_contextlist($teacher, 'mod_cdassessment360', [$context->id]);
+        provider::delete_data_for_user($list);
+        self::assertFalse($DB->record_exists('cdassessment360_result', ['id' => $result]));
+        self::assertTrue($DB->record_exists('cdassessment360_rubric', ['id' => $version]));
     }
 
     /**

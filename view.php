@@ -53,10 +53,17 @@ if (data_submitted()) {
             redirect($url, get_string('rubricsaved', 'mod_cdassessment360'), null, \core\output\notification::NOTIFY_SUCCESS);
         }
         if ($action === 'close') {
+            $selections = optional_param_array('selection', [], PARAM_RAW_TRIMMED);
+            foreach ($selections as $index => $value) {
+                if (!in_array($value, ['0', '1', '2'], true)) {
+                    throw new moodle_exception('invalidlevels', 'mod_cdassessment360');
+                }
+                $selections[$index] = (int)$value;
+            }
             $service->close(
                 required_param('rubricid', PARAM_INT),
                 required_param('subject', PARAM_INT),
-                optional_param_array('selection', [], PARAM_INT),
+                $selections,
             );
             $url->param('subject', $subject);
             redirect($url, get_string('closed', 'mod_cdassessment360'), null, \core\output\notification::NOTIFY_SUCCESS);
