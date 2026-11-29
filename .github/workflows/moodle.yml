@@ -91,7 +91,8 @@ jobs:
           mkdir moodle/mod/cdassessment360
           git -C plugin archive "$previous" -- backup classes db lang templates lib.php mod_form.php version.php view.php |
             tar -x -C moodle/mod/cdassessment360
-          php moodle/admin/cli/install_database.php --agree-license --adminpass='Synthetic-ci!2026' --fullname='CI only' --shortname=CI
+          testadminpass="$(openssl rand -hex 18)Aa1!"
+          php moodle/admin/cli/install_database.php --agree-license --adminpass="$testadminpass" --fullname='CI only' --shortname=CI
           php <<'PHP'
           <?php
           define('CLI_SCRIPT', true);

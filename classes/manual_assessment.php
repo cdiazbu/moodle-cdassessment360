@@ -317,6 +317,7 @@ final class manual_assessment {
      */
     public function release(int $subjectid, int $resultid): void {
         global $DB;
+        require_capability('mod/cdassessment360:evaluate', $this->context);
         $this->write(function (int $instanceid) use ($DB, $subjectid, $resultid): int {
             if (!isset($this->subjects()[$subjectid])) {
                 throw new moodle_exception('invalidsubject', 'mod_cdassessment360');

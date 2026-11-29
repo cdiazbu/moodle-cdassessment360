@@ -201,6 +201,21 @@ final class manual_assessment_test extends advanced_testcase {
     }
 
     /**
+     * Reject publication by a student, even for the student's own teacher result.
+     */
+    public function test_student_cannot_release_teacher_result(): void {
+        $this->resetAfterTest();
+        [, $teacher, $student, , $service] = $this->scenario();
+        $this->setUser($teacher);
+        $version = $service->publish(0, ['Argument'], [['Missing', 'Partial', 'Supported']]);
+        $subject = (int)$student->id;
+        $result = $service->close($version, $subject, [2]);
+        $this->setUser($student);
+        $this->expectException(\required_capability_exception::class);
+        $service->release($subject, $result);
+    }
+
+    /**
      * Prepare one activity with standard teacher and student roles.
      *
      * @param int $groupmode Forced course group mode
