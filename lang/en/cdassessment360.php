@@ -1,0 +1,62 @@
+<?php
+// This file is part of Moodle - https://moodle.org/
+//
+// Moodle is free software: you can redistribute it and/or modify
+// it under the terms of the GNU General Public License as published by
+// the Free Software Foundation, either version 3 of the License, or
+// (at your option) any later version.
+//
+// Moodle is distributed in the hope that it will be useful,
+// but WITHOUT ANY WARRANTY; without even the implied warranty of
+// MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
+// GNU General Public License for more details.
+//
+// You should have received a copy of the GNU General Public License
+// along with Moodle. If not, see <https://www.gnu.org/licenses/>.
+
+/**
+ * Language strings.
+ *
+ * @package    mod_cdassessment360
+ * @copyright  2026 CD Assessment 360 AI contributors
+ * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
+ */
+
+$string['alreadyclosed'] = 'This assessment is already closed for this version.';
+$string['busy'] = 'The activity is busy. Try again.';
+$string['cdassessment360:addinstance'] = 'Add a CD Assessment 360 activity';
+$string['cdassessment360:besubject'] = 'Be assessed as a student';
+$string['cdassessment360:evaluate'] = 'Record and view teacher assessments';
+$string['cdassessment360:managerubric'] = 'Publish rubric versions';
+$string['cdassessment360:view'] = 'View the activity';
+$string['choose'] = 'Choose a student';
+$string['chooselevel'] = 'Choose a level';
+$string['closeassessment'] = 'Close teacher assessment';
+$string['closed'] = 'Assessment closed.';
+$string['criterion'] = 'Criterion {$a}';
+$string['criterionname'] = 'Criterion name';
+$string['draftinstructions'] = 'Complete one to six criteria, with three distinct descriptions per criterion. Leave unused rows blank.';
+$string['edithistory'] = 'A new version preserves all closed assessments.';
+$string['editrubric'] = 'Edit rubric';
+$string['evaluate'] = 'Teacher assessment';
+$string['history'] = 'Closed assessments';
+$string['invalidlevels'] = 'Choose one valid level for every criterion.';
+$string['invalidrubric'] = 'Use distinct criterion names (up to 100 characters) and three distinct descriptions for each (up to 500 characters each).';
+$string['invalidsubject'] = 'This student is unavailable in this activity.';
+$string['level'] = 'Level {$a}';
+$string['modulename'] = 'CD Assessment 360 AI';
+$string['modulenameplural'] = 'CD Assessment 360 activities';
+$string['norubric'] = 'The rubric has not been published.';
+$string['pluginadministration'] = 'CD Assessment 360 administration';
+$string['pluginname'] = 'CD Assessment 360 AI';
+$string['privacy:metadata:result'] = 'Closed teacher assessments and their authorship.';
+$string['privacy:metadata:result:evaluatorid'] = 'The teacher who closed the assessment.';
+$string['privacy:metadata:result:selections'] = 'The teacher’s selected levels.';
+$string['privacy:metadata:result:subjectid'] = 'The student assessed.';
+$string['privacy:metadata:result:timecreated'] = 'When the evaluation was closed.';
+$string['publishrubric'] = 'Publish rubric version';
+$string['rubricchanged'] = 'The rubric version changed. Reload the activity and review the current rubric.';
+$string['rubricsaved'] = 'Rubric version saved.';
+$string['studentlanding'] = 'Your teacher manages assessment in this activity.';
+$string['versionlabel'] = 'Rubric version {$a}';
+$string['viewassessment'] = 'Open assessment';

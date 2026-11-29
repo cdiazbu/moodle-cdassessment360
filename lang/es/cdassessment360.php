@@ -1,0 +1,62 @@
+<?php
+// This file is part of Moodle - https://moodle.org/
+//
+// Moodle is free software: you can redistribute it and/or modify
+// it under the terms of the GNU General Public License as published by
+// the Free Software Foundation, either version 3 of the License, or
+// (at your option) any later version.
+//
+// Moodle is distributed in the hope that it will be useful,
+// but WITHOUT ANY WARRANTY; without even the implied warranty of
+// MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
+// GNU General Public License for more details.
+//
+// You should have received a copy of the GNU General Public License
+// along with Moodle. If not, see <https://www.gnu.org/licenses/>.
+
+/**
+ * Language strings.
+ *
+ * @package    mod_cdassessment360
+ * @copyright  2026 CD Assessment 360 AI contributors
+ * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
+ */
+
+$string['alreadyclosed'] = 'Esta evaluación ya está cerrada para esta versión.';
+$string['busy'] = 'La actividad está ocupada. Inténtalo de nuevo.';
+$string['cdassessment360:addinstance'] = 'Añadir una actividad CD Assessment 360';
+$string['cdassessment360:besubject'] = 'Participar como estudiante evaluado';
+$string['cdassessment360:evaluate'] = 'Registrar y consultar evaluaciones docentes';
+$string['cdassessment360:managerubric'] = 'Publicar versiones de rúbrica';
+$string['cdassessment360:view'] = 'Ver la actividad';
+$string['choose'] = 'Selecciona un estudiante';
+$string['chooselevel'] = 'Selecciona un nivel';
+$string['closeassessment'] = 'Cerrar evaluación docente';
+$string['closed'] = 'Evaluación cerrada.';
+$string['criterion'] = 'Criterio {$a}';
+$string['criterionname'] = 'Nombre del criterio';
+$string['draftinstructions'] = 'Completa entre uno y seis criterios, con tres descriptores distintos por criterio. Deja en blanco las filas que no utilices.';
+$string['edithistory'] = 'Una versión nueva conserva todas las evaluaciones cerradas.';
+$string['editrubric'] = 'Editar rúbrica';
+$string['evaluate'] = 'Evaluación docente';
+$string['history'] = 'Evaluaciones cerradas';
+$string['invalidlevels'] = 'Selecciona un nivel válido para cada criterio.';
+$string['invalidrubric'] = 'Usa nombres de criterio distintos (hasta 100 caracteres) y tres descriptores distintos por criterio (hasta 500 caracteres cada uno).';
+$string['invalidsubject'] = 'Este estudiante no está disponible en esta actividad.';
+$string['level'] = 'Nivel {$a}';
+$string['modulename'] = 'CD Assessment 360 AI';
+$string['modulenameplural'] = 'Actividades CD Assessment 360';
+$string['norubric'] = 'La rúbrica está pendiente de publicación.';
+$string['pluginadministration'] = 'Administración de CD Assessment 360';
+$string['pluginname'] = 'CD Assessment 360 AI';
+$string['privacy:metadata:result'] = 'Evaluaciones docentes cerradas y su autoría.';
+$string['privacy:metadata:result:evaluatorid'] = 'Docente que cerró la evaluación.';
+$string['privacy:metadata:result:selections'] = 'Niveles seleccionados por el docente.';
+$string['privacy:metadata:result:subjectid'] = 'Estudiante evaluado.';
+$string['privacy:metadata:result:timecreated'] = 'Momento de cierre de la evaluación.';
+$string['publishrubric'] = 'Publicar versión de la rúbrica';
+$string['rubricchanged'] = 'La versión de la rúbrica ha cambiado. Vuelve a cargar la actividad y revisa la rúbrica actual.';
+$string['rubricsaved'] = 'Versión de la rúbrica guardada.';
+$string['studentlanding'] = 'El docente gestiona la evaluación en esta actividad.';
+$string['versionlabel'] = 'Versión {$a} de la rúbrica';
+$string['viewassessment'] = 'Abrir evaluación';

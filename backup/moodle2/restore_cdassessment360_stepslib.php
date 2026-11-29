@@ -1,0 +1,96 @@
+<?php
+// This file is part of Moodle - https://moodle.org/
+//
+// Moodle is free software: you can redistribute it and/or modify
+// it under the terms of the GNU General Public License as published by
+// the Free Software Foundation, either version 3 of the License, or
+// (at your option) any later version.
+//
+// Moodle is distributed in the hope that it will be useful,
+// but WITHOUT ANY WARRANTY; without even the implied warranty of
+// MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
+// GNU General Public License for more details.
+//
+// You should have received a copy of the GNU General Public License
+// along with Moodle. If not, see <https://www.gnu.org/licenses/>.
+
+/**
+ * Activity restore structure.
+ *
+ * @package    mod_cdassessment360
+ * @copyright  2026 CD Assessment 360 AI contributors
+ * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
+ */
+
+defined('MOODLE_INTERNAL') || die();
+
+/** Restore settings, rubric versions and user assessments with remapped IDs. */
+class restore_cdassessment360_activity_structure_step extends restore_activity_structure_step {
+    /**
+     * Define data paths recognised by this step.
+     *
+     * @return array
+     */
+    protected function define_structure() {
+        $root = '/activity/cdassessment360';
+        $paths = [
+            new restore_path_element('cdassessment360', $root),
+            new restore_path_element('cdassessment360_rubric', "$root/rubrics/rubric"),
+        ];
+        if ($this->get_setting_value('userinfo')) {
+            $paths[] = new restore_path_element('cdassessment360_result', "$root/rubrics/rubric/results/result");
+        }
+        return $this->prepare_activity_structure($paths);
+    }
+
+    /**
+     * Restore an activity.
+     *
+     * @param array $data Original settings
+     */
+    protected function process_cdassessment360($data) {
+        global $DB;
+        $data = (object)$data;
+        $data->course = $this->get_courseid();
+        unset($data->id);
+        $this->apply_activity_instance($DB->insert_record('cdassessment360', $data));
+    }
+
+    /**
+     * Restore a rubric version.
+     *
+     * @param array $data Original rubric
+     */
+    protected function process_cdassessment360_rubric($data) {
+        global $DB;
+        $data = (object)$data;
+        $oldid = $data->id;
+        unset($data->id);
+        $data->assessmentid = $this->get_new_parentid('cdassessment360');
+        $this->set_mapping('cdassessment360_rubric', $oldid, $DB->insert_record('cdassessment360_rubric', $data));
+    }
+
+    /**
+     * Restore an evaluation with both participant mappings.
+     *
+     * @param array $data Original evaluation
+     */
+    protected function process_cdassessment360_result($data) {
+        global $DB;
+        $data = (object)$data;
+        unset($data->id);
+        $data->subjectid = $this->get_mappingid('user', $data->subjectid);
+        $data->evaluatorid = $this->get_mappingid('user', $data->evaluatorid);
+        if (!$data->subjectid || !$data->evaluatorid) {
+            return;
+        }
+        $data->assessmentid = $this->get_new_parentid('cdassessment360');
+        $data->rubricid = $this->get_new_parentid('cdassessment360_rubric');
+        $DB->insert_record('cdassessment360_result', $data);
+    }
+
+    /** Restore the activity description attachments. */
+    protected function after_execute() {
+        $this->add_related_files('mod_cdassessment360', 'intro', null);
+    }
+}
