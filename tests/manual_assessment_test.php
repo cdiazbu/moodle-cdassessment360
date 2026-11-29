@@ -1,0 +1,160 @@
+<?php
+// This file is part of Moodle - https://moodle.org/
+//
+// Moodle is free software: you can redistribute it and/or modify
+// it under the terms of the GNU General Public License as published by
+// the Free Software Foundation, either version 3 of the License, or
+// (at your option) any later version.
+//
+// Moodle is distributed in the hope that it will be useful,
+// but WITHOUT ANY WARRANTY; without even the implied warranty of
+// MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+// GNU General Public License for more details.
+//
+// You should have received a copy of the GNU General Public License
+// along with Moodle.  If not, see <https://www.gnu.org/licenses/>.
+
+/**
+ * Tests for the first manual evaluation flow.
+ *
+ * @package    mod_cdassessment360
+ * @copyright  2026 CD Assessment 360 AI contributors
+ * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
+ */
+
+namespace mod_cdassessment360;
+
+use advanced_testcase;
+use context_module;
+use core_privacy\local\request\approved_contextlist;
+use mod_cdassessment360\privacy\provider;
+use moodle_exception;
+
+/**
+ * Covers the first manual evaluation flow through the activity service.
+ *
+ * @covers \mod_cdassessment360\manual_assessment
+ * @covers \mod_cdassessment360\privacy\provider
+ */
+final class manual_assessment_test extends advanced_testcase {
+    /**
+     * Verify immutable history, an idempotent retry and two separate contexts.
+     */
+    public function test_versioned_closed_assessment(): void {
+        $this->resetAfterTest();
+        [$course, $teacher, $student, $context, $service] = $this->scenario();
+        $this->setUser($teacher);
+        $first = $service->publish(0, ['Argument'], [['Missing', 'Partial', 'Supported']]);
+        $result = $service->close($first, (int)$student->id, [2]);
+        self::assertSame($result, $service->close($first, (int)$student->id, [2]));
+        $second = $service->publish($first, ['Evidence'], [['None', 'Some', 'Strong']]);
+        self::assertNotSame($first, $second);
+        $history = array_values($service->history((int)$student->id));
+        self::assertSame('Argument', json_decode($history[0]->definition, true)[0]['name']);
+        self::assertSame([2], json_decode($history[0]->selections, true));
+        $contexts = provider::get_contexts_for_userid((int)$student->id)->get_contextids();
+        self::assertSame([(int)$context->id], array_map('intval', $contexts));
+        $other = $this->getDataGenerator()->create_module('cdassessment360', ['course' => $course->id]);
+        $otherservice = new manual_assessment(context_module::instance($other->cmid));
+        self::assertSame([], $otherservice->history((int)$student->id));
+        $this->expectException(\dml_missing_record_exception::class);
+        $otherservice->close($first, (int)$student->id, [2]);
+    }
+
+    /**
+     * A student with view permission cannot close an assessment.
+     */
+    public function test_student_cannot_close(): void {
+        $this->resetAfterTest();
+        [, $teacher, $student, $context, $service] = $this->scenario();
+        $this->setUser($teacher);
+        $version = $service->publish(0, ['Argument'], [['Missing', 'Partial', 'Supported']]);
+        $this->setUser($student);
+        self::assertTrue(has_capability('mod/cdassessment360:view', $context));
+        $this->expectException(\required_capability_exception::class);
+        $service->close($version, (int)$student->id, [1]);
+    }
+
+    /**
+     * A teacher without access to another group cannot assess its students.
+     */
+    public function test_separate_groups(): void {
+        $this->resetAfterTest();
+        [$course, $teacher, $student, $context] = $this->scenario(SEPARATEGROUPS);
+        $generator = $this->getDataGenerator();
+        $group = $generator->create_group(['courseid' => $course->id]);
+        $generator->create_group_member(['groupid' => $group->id, 'userid' => $teacher->id]);
+        $othergroup = $generator->create_group(['courseid' => $course->id]);
+        $generator->create_group_member(['groupid' => $othergroup->id, 'userid' => $student->id]);
+        $allowed = $generator->create_user();
+        $generator->enrol_user($allowed->id, $course->id, 'student');
+        $generator->create_group_member(['groupid' => $group->id, 'userid' => $allowed->id]);
+        $role = create_role('Test restricted assessor', 'testrestrictedassessor', '');
+        assign_capability('moodle/site:accessallgroups', CAP_PROHIBIT, $role, $context->id);
+        role_assign($role, $teacher->id, $context->id);
+        $this->setUser($teacher);
+        self::assertFalse(has_capability('moodle/site:accessallgroups', $context));
+        $cm = get_fast_modinfo($course->id)->get_cm($context->instanceid);
+        self::assertSame(SEPARATEGROUPS, (int)groups_get_activity_groupmode($cm));
+        $service = new manual_assessment($context);
+        $version = $service->publish(0, ['Argument'], [['Missing', 'Partial', 'Supported']]);
+        self::assertArrayHasKey($allowed->id, $service->subjects());
+        self::assertArrayNotHasKey($student->id, $service->subjects());
+        $this->expectException(moodle_exception::class);
+        $this->expectExceptionMessage(get_string('invalidsubject', 'mod_cdassessment360'));
+        $service->close($version, (int)$student->id, [1]);
+    }
+
+    /**
+     * Moodle duplication preserves the rubric without copying personal records.
+     */
+    public function test_duplicate_without_user_data(): void {
+        global $CFG, $DB;
+        require_once($CFG->dirroot . '/course/lib.php');
+        $this->resetAfterTest();
+        [$course, $teacher, $student, $context, $service] = $this->scenario();
+        $this->setUser($teacher);
+        $version = $service->publish(0, ['Argument'], [['Missing', 'Partial', 'Supported']]);
+        $service->close($version, (int)$student->id, [2]);
+        $this->setAdminUser();
+        $copy = duplicate_module($course, get_fast_modinfo($course)->get_cm($context->instanceid));
+        $copiedservice = new manual_assessment(context_module::instance($copy->id));
+        self::assertSame($service->current_rubric()->definition, $copiedservice->current_rubric()->definition);
+        self::assertNotEquals($version, $copiedservice->current_rubric()->id);
+        self::assertFalse($DB->record_exists('cdassessment360_result', ['assessmentid' => $copy->instance]));
+    }
+
+    /**
+     * A privacy request for the evaluator removes the assessment and preserves its rubric.
+     */
+    public function test_privacy_deletion_for_evaluator(): void {
+        global $DB;
+        $this->resetAfterTest();
+        [, $teacher, $student, $context, $service] = $this->scenario();
+        $this->setUser($teacher);
+        $version = $service->publish(0, ['Argument'], [['Missing', 'Partial', 'Supported']]);
+        $result = $service->close($version, (int)$student->id, [2]);
+        $list = new approved_contextlist($teacher, 'mod_cdassessment360', [$context->id]);
+        provider::delete_data_for_user($list);
+        self::assertFalse($DB->record_exists('cdassessment360_result', ['id' => $result]));
+        self::assertTrue($DB->record_exists('cdassessment360_rubric', ['id' => $version]));
+    }
+
+    /**
+     * Prepare one activity with standard teacher and student roles.
+     *
+     * @param int $groupmode Forced course group mode
+     * @return array
+     */
+    private function scenario(int $groupmode = NOGROUPS): array {
+        $generator = $this->getDataGenerator();
+        $course = $generator->create_course(['groupmode' => $groupmode, 'groupmodeforce' => 1]);
+        $teacher = $generator->create_user();
+        $student = $generator->create_user();
+        $generator->enrol_user($teacher->id, $course->id, 'editingteacher');
+        $generator->enrol_user($student->id, $course->id, 'student');
+        $activity = $generator->create_module('cdassessment360', ['course' => $course->id]);
+        $context = context_module::instance($activity->cmid);
+        return [$course, $teacher, $student, $context, new manual_assessment($context)];
+    }
+}

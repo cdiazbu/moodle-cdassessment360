@@ -1,15 +1,15 @@
 # ADR-0001 · Componente Moodle y continuidad con Rubric AI
 
-**Propuesto el 29 de noviembre de 2026. Pendiente de aprobación del propietario en [A03](https://github.com/cdiazbu/moodle-cdassessment360/issues/3).**
+**Aprobado por el propietario el 29 de noviembre de 2026.**
 
-Proponemos una actividad `mod_cdassessment360` instalable en `mod/cdassessment360`, con un solo paquete y dependencia de Moodle core. El identificador queda sujeto a aprobación y a comprobar su disponibilidad antes del esqueleto A05. La actividad necesita contexto propio, participación en grupos, rondas, calificación docente opcional y restauración en otro curso. Una rúbrica de Tarea ya publicada existe en core y puede leerse sin cargar clases de Rubric AI. [Inventario del origen](../AUDIT.md) · [Evaluación de alternativas externas](../REUSE_AUDIT.md)
+Se adopta una actividad `mod_cdassessment360` instalable en `mod/cdassessment360`, con un solo paquete y dependencia de Moodle core. La búsqueda pública por el identificador no mostró coincidencias en Moodle Marketplace. La actividad necesita contexto propio, participación en grupos, rondas, calificación docente opcional y restauración en otro curso. Una rúbrica de Tarea ya publicada existe en core y puede leerse sin cargar clases de Rubric AI. [Inventario del origen](../AUDIT.md) · [Evaluación de alternativas externas](../REUSE_AUDIT.md)
 
 | Alternativa | Ventaja | Coste y decisión propuesta |
 |---|---|---|
 | Evolucionar `local_rubricaia` con el mismo identificador | Actualización directa de instalaciones existentes y diseñador disponible. | Sustituiría el paquete de los centros. Habría que construir participantes, contexto por proceso, notas y copias fuera de una actividad. Mantener la línea independiente. |
 | Nuevo plugin local | Coexistencia y posible panel de curso. | Las actividades presenciales independientes y sus copias exigirían infraestructura adicional. Postergar ese panel. |
 | Añadir un gradingform a Tarea o una estrategia de Taller | Reutiliza la experiencia docente, instancias de rúbrica o asignación de pares en sus contextos. | Cada extensión pertenece a una actividad y modelo de calificación determinados. Taller posee envíos, asignaciones y dos ítems de nota. No cubre por sí solo una misma ronda para las cuatro perspectivas ni el proceso presencial ajeno a un Taller. Usar sus APIs en integraciones justificadas. |
-| Actividad propia con lectura de rúbrica nativa | Un cm para permisos, grupos, visibilidad y backup. Puede coexistir con Tarea, Taller y Rubric AI. | Requiere mantener snapshots, flujos, Privacy API y restauración. Limitar A05 a un recorrido manual. Elegida como propuesta. |
+| Actividad propia con lectura de rúbrica nativa | Un cm para permisos, grupos, visibilidad y backup. Puede coexistir con Tarea, Taller y Rubric AI. | Requiere mantener snapshots, flujos, Privacy API y restauración. Limitar A05 a un recorrido manual. Elegida. |
 
 ## Migración opcional a nivel de instrumento
 
@@ -23,4 +23,4 @@ Proponemos una actividad `mod_cdassessment360` instalable en `mod/cdassessment36
 
 Comparar antes y después en datos sintéticos: instalación nueva con y sin Rubric AI, tarea sin rúbrica, rúbrica lista, tarea con notas cerradas, importación repetida y simultánea, fallo entre inserciones, cambios posteriores y restauración entre cursos con/sin usuarios. Comparar contenido y puntuaciones por criterio y comprobar que la lectura/importación no modifica las tablas de origen ni las notas. Un sitio con otro build necesita inspección previa. La ejecución de PHPUnit del origen no ensaya esta migración.
 
-**Revisión solicitada:** aprobar componente e instalación paralela, confirmar importación de instrumentos sin convertir calificaciones históricas y acordar las condiciones anteriores. A05 queda pendiente de esa decisión.
+A05 incorpora la base manual del componente. La importación desde Tarea sigue el plan anterior y tendrá su propio ensayo de migración antes de quedar disponible.

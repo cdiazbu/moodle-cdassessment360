@@ -1,0 +1,205 @@
+<?php
+// This file is part of Moodle - https://moodle.org/
+//
+// Moodle is free software: you can redistribute it and/or modify
+// it under the terms of the GNU General Public License as published by
+// the Free Software Foundation, either version 3 of the License, or
+// (at your option) any later version.
+//
+// Moodle is distributed in the hope that it will be useful,
+// but WITHOUT ANY WARRANTY; without even the implied warranty of
+// MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+// GNU General Public License for more details.
+//
+// You should have received a copy of the GNU General Public License
+// along with Moodle.  If not, see <https://www.gnu.org/licenses/>.
+
+/**
+ * Personal data inventory and lifecycle.
+ *
+ * @package    mod_cdassessment360
+ * @copyright  2026 CD Assessment 360 AI contributors
+ * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
+ */
+
+namespace mod_cdassessment360\privacy;
+
+use context_module;
+use core_privacy\local\metadata\collection;
+use core_privacy\local\request\approved_contextlist;
+use core_privacy\local\request\approved_userlist;
+use core_privacy\local\request\contextlist;
+use core_privacy\local\request\userlist;
+use core_privacy\local\request\writer;
+
+/**
+ * Export or remove closed assessments associated with a student or evaluator.
+ */
+final class provider implements
+    \core_privacy\local\metadata\provider,
+    \core_privacy\local\request\core_userlist_provider,
+    \core_privacy\local\request\plugin\provider {
+    /**
+     * Declare stored personal data.
+     *
+     * @param collection $collection Metadata
+     * @return collection
+     */
+    public static function get_metadata(collection $collection): collection {
+        return $collection->add_database_table('cdassessment360_result', [
+            'subjectid' => 'privacy:metadata:result:subjectid',
+            'evaluatorid' => 'privacy:metadata:result:evaluatorid',
+            'selections' => 'privacy:metadata:result:selections',
+            'timecreated' => 'privacy:metadata:result:timecreated',
+        ], 'privacy:metadata:result');
+    }
+
+    /**
+     * Find activity contexts in which the user appears.
+     *
+     * @param int $userid User ID
+     * @return contextlist
+     */
+    public static function get_contexts_for_userid(int $userid): contextlist {
+        $list = new contextlist();
+        $list->add_from_sql(
+            "SELECT c.id
+               FROM {context} c
+               JOIN {course_modules} cm ON cm.id = c.instanceid
+               JOIN {modules} m ON m.id = cm.module AND m.name = :component
+               JOIN {cdassessment360_result} r ON r.assessmentid = cm.instance
+              WHERE c.contextlevel = :level AND (r.subjectid = :subjectid OR r.evaluatorid = :evaluatorid)",
+            ['component' => 'cdassessment360', 'level' => CONTEXT_MODULE, 'subjectid' => $userid, 'evaluatorid' => $userid],
+        );
+        return $list;
+    }
+
+    /**
+     * List users whose data was recorded in one activity.
+     *
+     * @param userlist $userlist Target context and list
+     */
+    public static function get_users_in_context(userlist $userlist): void {
+        $instance = self::instance_id($userlist->get_context());
+        if (!$instance) {
+            return;
+        }
+        foreach (['subjectid', 'evaluatorid'] as $field) {
+            $userlist->add_from_sql(
+                $field,
+                "SELECT $field FROM {cdassessment360_result} WHERE assessmentid = :id",
+                ['id' => $instance],
+            );
+        }
+    }
+
+    /**
+     * Export each approved evaluation with its original descriptors.
+     *
+     * @param approved_contextlist $contextlist Approved contexts
+     */
+    public static function export_user_data(approved_contextlist $contextlist): void {
+        global $DB;
+        $userid = $contextlist->get_user()->id;
+        foreach ($contextlist->get_contexts() as $context) {
+            $id = self::instance_id($context);
+            if (!$id) {
+                continue;
+            }
+            $results = $DB->get_records_select(
+                'cdassessment360_result',
+                'assessmentid = :id AND (subjectid = :subject OR evaluatorid = :evaluator)',
+                ['id' => $id, 'subject' => $userid, 'evaluator' => $userid],
+                'id ASC',
+            );
+            foreach ($results as $result) {
+                $rubric = $DB->get_record(
+                    'cdassessment360_rubric',
+                    ['id' => $result->rubricid, 'assessmentid' => $id],
+                    '*',
+                    MUST_EXIST,
+                );
+                $data = (object)[
+                    'version' => $rubric->revision,
+                    'criteria' => json_decode($rubric->definition, true, flags: JSON_THROW_ON_ERROR),
+                    'levels' => json_decode($result->selections, true, flags: JSON_THROW_ON_ERROR),
+                    'assessed' => (int)$result->subjectid === (int)$userid,
+                    'evaluated' => (int)$result->evaluatorid === (int)$userid,
+                    'timeclosed' => \core_privacy\local\request\transform::datetime($result->timecreated),
+                ];
+                writer::with_context($context)->export_data(
+                    [get_string('history', 'mod_cdassessment360'), (string)$result->id],
+                    $data,
+                );
+            }
+        }
+    }
+
+    /**
+     * Remove all personal assessment records in one approved context.
+     *
+     * @param \context $context Approved context
+     */
+    public static function delete_data_for_all_users_in_context(\context $context): void {
+        global $DB;
+        $id = self::instance_id($context);
+        if ($id) {
+            $DB->delete_records('cdassessment360_result', ['assessmentid' => $id]);
+        }
+    }
+
+    /**
+     * Remove one user's personal data in the approved contexts.
+     *
+     * @param approved_contextlist $contextlist Approved contexts
+     */
+    public static function delete_data_for_user(approved_contextlist $contextlist): void {
+        foreach ($contextlist->get_contexts() as $context) {
+            self::delete_for_ids($context, [$contextlist->get_user()->id]);
+        }
+    }
+
+    /**
+     * Remove records involving any approved user within the approved context.
+     *
+     * @param approved_userlist $userlist Approved users
+     */
+    public static function delete_data_for_users(approved_userlist $userlist): void {
+        self::delete_for_ids($userlist->get_context(), $userlist->get_userids());
+    }
+
+    /**
+     * Delete records in which a selected user was the subject or evaluator.
+     *
+     * @param \context $context Activity context
+     * @param array $ids Approved users
+     */
+    private static function delete_for_ids(\context $context, array $ids): void {
+        global $DB;
+        $id = self::instance_id($context);
+        if (!$id || !$ids) {
+            return;
+        }
+        [$subjectsql, $subjects] = $DB->get_in_or_equal($ids, SQL_PARAMS_NAMED, 's');
+        [$evaluatorsql, $evaluators] = $DB->get_in_or_equal($ids, SQL_PARAMS_NAMED, 'e');
+        $DB->delete_records_select(
+            'cdassessment360_result',
+            "assessmentid = :id AND (subjectid $subjectsql OR evaluatorid $evaluatorsql)",
+            ['id' => $id] + $subjects + $evaluators,
+        );
+    }
+
+    /**
+     * Scope Privacy API operations to this activity type.
+     *
+     * @param \context $context Input context
+     * @return int
+     */
+    private static function instance_id(\context $context): int {
+        if (!$context instanceof context_module) {
+            return 0;
+        }
+        $cm = get_coursemodule_from_id('cdassessment360', $context->instanceid);
+        return (int)($cm->instance ?? 0);
+    }
+}
