@@ -37,6 +37,7 @@ $subject = optional_param('subject', 0, PARAM_INT);
 $canedit = has_capability('mod/cdassessment360:managerubric', $context);
 $canevaluate = has_capability('mod/cdassessment360:evaluate', $context);
 $service = new manual_assessment($context);
+$canself = $service->can_self_assess();
 $error = '';
 
 if (data_submitted()) {
@@ -52,13 +53,32 @@ if (data_submitted()) {
             $service->publish(required_param('rubricid', PARAM_INT), $names, $levels);
             redirect($url, get_string('rubricsaved', 'mod_cdassessment360'), null, \core\output\notification::NOTIFY_SUCCESS);
         }
-        if ($action === 'close') {
+        if ($action === 'release') {
+            $service->release($subject, required_param('resultid', PARAM_INT));
+            $url->param('subject', $subject);
+            redirect($url, get_string('resultpublished', 'mod_cdassessment360'));
+        }
+        if (in_array($action, ['close', 'savedraft', 'submitself'], true)) {
             $selections = optional_param_array('selection', [], PARAM_RAW_TRIMMED);
             foreach ($selections as $index => $value) {
+                if ($value === '' && $action === 'savedraft') {
+                    $selections[$index] = null;
+                    continue;
+                }
                 if (!in_array($value, ['0', '1', '2'], true)) {
                     throw new moodle_exception('invalidlevels', 'mod_cdassessment360');
                 }
                 $selections[$index] = (int)$value;
+            }
+            if ($action !== 'close') {
+                $service->save_self(
+                    required_param('rubricid', PARAM_INT),
+                    required_param('editrevision', PARAM_INT),
+                    $selections,
+                    $action === 'submitself',
+                );
+                $message = $action === 'submitself' ? 'selfsubmitted' : 'draftsaved';
+                redirect($url, get_string($message, 'mod_cdassessment360'));
             }
             $service->close(
                 required_param('rubricid', PARAM_INT),
@@ -81,7 +101,7 @@ $PAGE->set_title(format_string($activity->name));
 $PAGE->set_heading(format_string($course->fullname));
 $PAGE->activityheader->set_attrs(['description' => format_module_intro('cdassessment360', $activity, $cm->id)]);
 
-if (!$canedit && !$canevaluate) {
+if (!$canedit && !$canevaluate && !$canself) {
     echo $OUTPUT->header();
     echo html_writer::tag('p', get_string('studentlanding', 'mod_cdassessment360'));
     echo $OUTPUT->footer();
@@ -113,23 +133,19 @@ $students = [];
 $history = [];
 $evaluation = [];
 $alreadyclosed = false;
+$results = [];
+$myrecord = null;
+$selfevaluation = [];
 if ($canevaluate) {
     foreach ($service->subjects() as $student) {
         $students[] = ['id' => $student->id, 'name' => fullname($student), 'selected' => $subject === (int)$student->id];
     }
     if ($subject) {
-        foreach ($service->history($subject) as $result) {
-            $definitions = json_decode($result->definition, true, flags: JSON_THROW_ON_ERROR);
-            $selections = json_decode($result->selections, true, flags: JSON_THROW_ON_ERROR);
-            $items = [];
-            foreach ($definitions as $index => $criterion) {
-                $items[] = ['name' => $criterion['name'], 'descriptor' => $criterion['levels'][$selections[$index]]];
-            }
-            $history[] = [
-                'label' => get_string('versionlabel', 'mod_cdassessment360', $result->revision),
-                'items' => $items,
-            ];
-            $alreadyclosed = $alreadyclosed || (int)$result->revision === (int)$rubric->revision;
+        $results = $service->history($subject);
+        foreach ($results as $result) {
+            $alreadyclosed = $alreadyclosed || (
+                (int)$result->revision === (int)$rubric->revision && (int)$result->perspective === manual_assessment::TEACHER
+            );
         }
         if (!$alreadyclosed) {
             foreach ($criteria as $index => $criterion) {
@@ -141,6 +157,40 @@ if ($canevaluate) {
             }
         }
     }
+}
+if ($canself && !$canevaluate && !$canedit) {
+    $results = $service->my_history();
+    if ($rubric) {
+        $myrecord = $service->my_assessment((int)$rubric->id);
+        if (!$myrecord || (int)$myrecord->state === manual_assessment::DRAFT) {
+            $saved = $myrecord ? json_decode($myrecord->selections, true, flags: JSON_THROW_ON_ERROR) : [];
+            foreach ($criteria as $index => $criterion) {
+                $options = [];
+                foreach ($criterion['levels'] as $value => $descriptor) {
+                    $options[] = ['value' => $value, 'descriptor' => $descriptor, 'selected' => ($saved[$index] ?? null) === $value];
+                }
+                $selfevaluation[] = ['index' => $index, 'name' => $criterion['name'], 'options' => $options];
+            }
+        }
+    }
+}
+foreach ($results as $result) {
+    $definitions = json_decode($result->definition, true, flags: JSON_THROW_ON_ERROR);
+    $selections = json_decode($result->selections, true, flags: JSON_THROW_ON_ERROR);
+    $items = [];
+    foreach ($definitions as $index => $criterion) {
+        $items[] = ['name' => $criterion['name'], 'descriptor' => $criterion['levels'][$selections[$index]]];
+    }
+    $teacher = (int)$result->perspective === manual_assessment::TEACHER;
+    $published = (int)$result->state === manual_assessment::PUBLISHED;
+    $label = $teacher ? ($published ? 'publishedteacher' : 'closedteacher') : 'selfsubmitted';
+    $history[] = [
+        'label' => get_string('versionlabel', 'mod_cdassessment360', $result->revision),
+        'status' => get_string($label, 'mod_cdassessment360'),
+        'items' => $items,
+        'id' => $result->id,
+        'canrelease' => $canevaluate && $teacher && !$published,
+    ];
 }
 
 echo $OUTPUT->header();
@@ -157,6 +207,9 @@ echo $OUTPUT->render_from_template('mod_cdassessment360/manual', [
     'students' => $students,
     'evaluation' => $evaluation,
     'isevaluating' => (bool)$evaluation,
+    'selfevaluation' => $selfevaluation,
+    'isselfevaluating' => (bool)$selfevaluation,
+    'editrevision' => $myrecord->editrevision ?? 0,
     'history' => $history,
     'hashistory' => (bool)$history,
     'error' => $error,

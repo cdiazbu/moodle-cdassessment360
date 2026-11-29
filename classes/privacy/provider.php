@@ -50,6 +50,8 @@ final class provider implements
             'subjectid' => 'privacy:metadata:result:subjectid',
             'evaluatorid' => 'privacy:metadata:result:evaluatorid',
             'selections' => 'privacy:metadata:result:selections',
+            'perspective' => 'privacy:metadata:result:perspective',
+            'state' => 'privacy:metadata:result:state',
             'timecreated' => 'privacy:metadata:result:timecreated',
         ], 'privacy:metadata:result');
     }
@@ -123,6 +125,8 @@ final class provider implements
                     'version' => $rubric->revision,
                     'criteria' => json_decode($rubric->definition, true, flags: JSON_THROW_ON_ERROR),
                     'levels' => json_decode($result->selections, true, flags: JSON_THROW_ON_ERROR),
+                    'perspective' => $result->perspective,
+                    'state' => $result->state,
                     'assessed' => (int)$result->subjectid === (int)$userid,
                     'evaluated' => (int)$result->evaluatorid === (int)$userid,
                     'timeclosed' => \core_privacy\local\request\transform::datetime($result->timecreated),

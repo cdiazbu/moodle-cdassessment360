@@ -141,6 +141,66 @@ final class manual_assessment_test extends advanced_testcase {
     }
 
     /**
+     * Verify draft isolation, submission and explicit release.
+     */
+    public function test_self_assessment_visibility(): void {
+        $this->resetAfterTest();
+        [$course, $teacher, $student, , $service] = $this->scenario();
+        $generator = $this->getDataGenerator();
+        $otherstudent = $generator->create_user();
+        $generator->enrol_user($otherstudent->id, $course->id, 'student');
+        $this->setUser($teacher);
+        $version = $service->publish(0, ['Argument'], [['Missing', 'Partial', 'Supported']]);
+        $studentid = (int)$student->id;
+        $teacherresult = $service->close($version, $studentid, [2]);
+
+        $this->setUser($student);
+        self::assertSame([], $service->my_history());
+        $service->save_self($version, 0, [null], false);
+        self::assertSame('[null]', $service->my_assessment($version)->selections);
+        $service->save_self($version, 1, [1], false);
+        self::assertSame([], $service->my_history());
+        $this->setUser($otherstudent);
+        self::assertNull($service->my_assessment($version));
+        $this->setUser($teacher);
+        self::assertCount(1, $service->history($studentid));
+
+        $this->setUser($student);
+        $service->save_self($version, 2, [1], true);
+        $service->save_self($version, 2, [1], true);
+        self::assertSame([manual_assessment::SELF], array_map(
+            static fn($result): int => (int)$result->perspective,
+            array_values($service->my_history()),
+        ));
+        $this->setUser($teacher);
+        self::assertCount(2, $service->history($studentid));
+        $service->release($studentid, $teacherresult);
+        $service->release($studentid, $teacherresult);
+        $this->setUser($otherstudent);
+        self::assertSame([], $service->my_history());
+        $this->setUser($student);
+        self::assertArrayHasKey($teacherresult, $service->my_history());
+        $this->expectException(moodle_exception::class);
+        $this->expectExceptionMessage(get_string('alreadyclosed', 'mod_cdassessment360'));
+        $service->save_self($version, 3, [0], false);
+    }
+
+    /**
+     * Reject stale forms after a different draft was saved.
+     */
+    public function test_self_assessment_stale_draft(): void {
+        $this->resetAfterTest();
+        [, $teacher, $student, , $service] = $this->scenario();
+        $this->setUser($teacher);
+        $version = $service->publish(0, ['Argument'], [['Missing', 'Partial', 'Supported']]);
+        $this->setUser($student);
+        $service->save_self($version, 0, [1], false);
+        $this->expectException(moodle_exception::class);
+        $this->expectExceptionMessage(get_string('draftchanged', 'mod_cdassessment360'));
+        $service->save_self($version, 0, [2], true);
+    }
+
+    /**
      * Prepare one activity with standard teacher and student roles.
      *
      * @param int $groupmode Forced course group mode
