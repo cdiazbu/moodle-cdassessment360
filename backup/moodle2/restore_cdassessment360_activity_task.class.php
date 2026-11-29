@@ -58,7 +58,10 @@ class restore_cdassessment360_activity_task extends restore_activity_task {
      * @return array
      */
     public static function define_decode_rules() {
-        return [new restore_decode_rule('CDASSESSMENT360VIEW', '/mod/cdassessment360/view.php?id=$1', 'course_module')];
+        return [
+            new restore_decode_rule('CDASSESSMENT360VIEW', '/mod/cdassessment360/view.php?id=$1', 'course_module'),
+            new restore_decode_rule('CDASSESSMENT360PEER', '/mod/cdassessment360/peer.php?id=$1', 'course_module'),
+        ];
     }
 
     /**

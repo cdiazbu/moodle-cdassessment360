@@ -52,6 +52,11 @@ class backup_cdassessment360_activity_task extends backup_activity_task {
     public static function encode_content_links($content) {
         global $CFG;
         $base = preg_quote($CFG->wwwroot, '~');
-        return preg_replace('~' . $base . '/mod/cdassessment360/view\.php\?id=([0-9]+)~', '$@CDASSESSMENT360VIEW*$1@$', $content);
+        $base .= '/mod/cdassessment360/';
+        return preg_replace(
+            ['~' . $base . 'view\.php\?id=([0-9]+)~', '~' . $base . 'peer\.php\?id=([0-9]+)~'],
+            ['$@CDASSESSMENT360VIEW*$1@$', '$@CDASSESSMENT360PEER*$1@$'],
+            $content,
+        );
     }
 }

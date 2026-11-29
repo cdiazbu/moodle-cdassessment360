@@ -266,6 +266,13 @@ final class manual_assessment_test extends advanced_testcase {
         self::assertTrue(has_capability('moodle/site:accessallgroups', $context));
         $version = $manual->publish(0, ['Argument'], [['Missing', 'Partial', 'Supported']]);
         $service = new peer_allocations($context);
+        groups_add_member($first->id, $recipient->id);
+        $service->assign($version, (int)$student->id, (int)$recipient->id);
+        $this->setUser($student);
+        self::assertArrayHasKey($recipient->id, $service->my_recipients());
+        groups_remove_member($first->id, $recipient->id);
+        self::assertSame([], $service->my_recipients());
+        $this->setUser($teacher);
         $this->expectException(moodle_exception::class);
         $this->expectExceptionMessage(get_string('invalidpeerpair', 'mod_cdassessment360'));
         $service->assign($version, (int)$student->id, (int)$recipient->id);
