@@ -233,9 +233,8 @@ final class manual_assessment_test extends advanced_testcase {
         self::assertArrayHasKey($assignment, $service->teaching_allocations());
         $this->setUser($recipient);
         self::assertSame([], $service->my_recipients());
-        self::assertSame([(int)$context->id], array_map(
-            'intval', provider::get_contexts_for_userid((int)$recipient->id)->get_contextids(),
-        ));
+        $contexts = provider::get_contexts_for_userid((int)$recipient->id)->get_contextids();
+        self::assertSame([(int)$context->id], array_map('intval', $contexts));
         $this->setUser($student);
         self::assertArrayHasKey($recipient->id, $service->my_recipients());
         $this->setUser($teacher);
