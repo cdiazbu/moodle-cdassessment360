@@ -167,7 +167,9 @@ if ($canself && !$canevaluate && !$canedit) {
             foreach ($criteria as $index => $criterion) {
                 $options = [];
                 foreach ($criterion['levels'] as $value => $descriptor) {
-                    $options[] = ['value' => $value, 'descriptor' => $descriptor, 'selected' => ($saved[$index] ?? null) === $value];
+                    $options[] = [
+                        'value' => $value, 'descriptor' => $descriptor, 'selected' => ($saved[$index] ?? null) === $value,
+                    ];
                 }
                 $selfevaluation[] = ['index' => $index, 'name' => $criterion['name'], 'options' => $options];
             }
