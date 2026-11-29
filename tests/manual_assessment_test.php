@@ -8,11 +8,11 @@
 //
 // Moodle is distributed in the hope that it will be useful,
 // but WITHOUT ANY WARRANTY; without even the implied warranty of
-// MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
+// MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
 // GNU General Public License for more details.
 //
 // You should have received a copy of the GNU General Public License
-// along with Moodle. If not, see <https://www.gnu.org/licenses/>.
+// along with Moodle.  If not, see <https://www.gnu.org/licenses/>.
 
 /**
  * Tests for the first manual evaluation flow.
@@ -60,7 +60,9 @@ final class manual_assessment_test extends advanced_testcase {
         $otherservice->close($first, (int)$student->id, [2]);
     }
 
-    /** A student with view permission cannot close an assessment. */
+    /**
+     * A student with view permission cannot close an assessment.
+     */
     public function test_student_cannot_close(): void {
         $this->resetAfterTest();
         [, $teacher, $student, $context, $service] = $this->scenario();
@@ -72,7 +74,9 @@ final class manual_assessment_test extends advanced_testcase {
         $service->close($version, (int)$student->id, [1]);
     }
 
-    /** A teacher without access to another group cannot assess its students. */
+    /**
+     * A teacher without access to another group cannot assess its students.
+     */
     public function test_separate_groups(): void {
         $this->resetAfterTest();
         [$course, $teacher, $student, $context] = $this->scenario();
@@ -100,7 +104,9 @@ final class manual_assessment_test extends advanced_testcase {
         $service->close($version, (int)$student->id, [1]);
     }
 
-    /** Moodle duplication preserves the rubric without copying personal records. */
+    /**
+     * Moodle duplication preserves the rubric without copying personal records.
+     */
     public function test_duplicate_without_user_data(): void {
         global $CFG, $DB;
         require_once($CFG->dirroot . '/course/lib.php');
@@ -117,7 +123,9 @@ final class manual_assessment_test extends advanced_testcase {
         self::assertFalse($DB->record_exists('cdassessment360_result', ['assessmentid' => $copy->instance]));
     }
 
-    /** A privacy request for the evaluator removes the assessment and preserves its rubric. */
+    /**
+     * A privacy request for the evaluator removes the assessment and preserves its rubric.
+     */
     public function test_privacy_deletion_for_evaluator(): void {
         global $DB;
         $this->resetAfterTest();

@@ -8,11 +8,11 @@
 //
 // Moodle is distributed in the hope that it will be useful,
 // but WITHOUT ANY WARRANTY; without even the implied warranty of
-// MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
+// MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
 // GNU General Public License for more details.
 //
 // You should have received a copy of the GNU General Public License
-// along with Moodle. If not, see <https://www.gnu.org/licenses/>.
+// along with Moodle.  If not, see <https://www.gnu.org/licenses/>.
 
 /**
  * Manual assessment service.
@@ -28,7 +28,9 @@ use context_module;
 use moodle_exception;
 use stdClass;
 
-/** Publish rubric versions and record final teacher assessments. */
+/**
+ * Publish rubric versions and record final teacher assessments.
+ */
 final class manual_assessment {
     /** @var int Number of rubric rows offered by the editor. */
     public const ROWS = 6;
@@ -36,12 +38,16 @@ final class manual_assessment {
     /** @var int Number of achievement levels per criterion. */
     public const LEVELS = 3;
 
+    /** @var context_module Context for all reads and writes. */
+    private readonly context_module $context;
+
     /**
      * Bind all operations to a single course module context.
      *
      * @param context_module $context Activity context
      */
-    public function __construct(private readonly context_module $context) {
+    public function __construct(context_module $context) {
+        $this->context = $context;
     }
 
     /**
@@ -88,12 +94,15 @@ final class manual_assessment {
             foreach (range(0, self::LEVELS - 1) as $level) {
                 $levels[] = trim(clean_param($descriptions[$row][$level] ?? '', PARAM_TEXT));
             }
-            if ($name === '' && !array_filter($levels, static fn($value) => $value !== '')) {
+            if (
+                $name === '' && !array_filter($levels, static fn($value) => $value !== '')) {
                 continue;
             }
-            if ($name === '' || \core_text::strlen($name) > 100 || in_array('', $levels, true)
-                    || count(array_unique($levels)) !== self::LEVELS
-                    || max(array_map([\core_text::class, 'strlen'], $levels)) > 500) {
+            if (
+                $name === '' || \core_text::strlen($name) > 100 || in_array('', $levels, true)
+                || count(array_unique($levels)) !== self::LEVELS
+                || max(array_map([\core_text::class, 'strlen'], $levels)) > 500
+            ) {
                 throw new moodle_exception('invalidrubric', 'mod_cdassessment360');
             }
             $criteria[] = ['name' => $name, 'levels' => $levels];

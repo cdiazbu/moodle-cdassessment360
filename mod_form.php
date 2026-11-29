@@ -8,11 +8,11 @@
 //
 // Moodle is distributed in the hope that it will be useful,
 // but WITHOUT ANY WARRANTY; without even the implied warranty of
-// MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
+// MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
 // GNU General Public License for more details.
 //
 // You should have received a copy of the GNU General Public License
-// along with Moodle. If not, see <https://www.gnu.org/licenses/>.
+// along with Moodle.  If not, see <https://www.gnu.org/licenses/>.
 
 /**
  * The activity settings form.
@@ -26,9 +26,13 @@ defined('MOODLE_INTERNAL') || die();
 
 require_once($CFG->dirroot . '/course/moodleform_mod.php');
 
-/** Activity creation and editing form. */
+/**
+ * Activity creation and editing form.
+ */
 class mod_cdassessment360_mod_form extends moodleform_mod {
-    /** Add standard activity settings. */
+    /**
+     * Add standard activity settings.
+     */
     public function definition(): void {
         $form = $this->_form;
         $form->addElement('text', 'name', get_string('name'), ['size' => 64, 'maxlength' => 255]);

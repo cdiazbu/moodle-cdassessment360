@@ -8,11 +8,11 @@
 //
 // Moodle is distributed in the hope that it will be useful,
 // but WITHOUT ANY WARRANTY; without even the implied warranty of
-// MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
+// MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
 // GNU General Public License for more details.
 //
 // You should have received a copy of the GNU General Public License
-// along with Moodle. If not, see <https://www.gnu.org/licenses/>.
+// along with Moodle.  If not, see <https://www.gnu.org/licenses/>.
 
 /**
  * Activity restore task.
@@ -26,13 +26,19 @@ defined('MOODLE_INTERNAL') || die();
 
 require_once(__DIR__ . '/restore_cdassessment360_stepslib.php');
 
-/** Register the activity restore structure and link handling. */
+/**
+ * Register the activity restore structure and link handling.
+ */
 class restore_cdassessment360_activity_task extends restore_activity_task {
-    /** Activity-specific settings. */
+    /**
+     * Activity-specific settings.
+     */
     protected function define_my_settings() {
     }
 
-    /** Register the structure step. */
+    /**
+     * Register the structure step.
+     */
     protected function define_my_steps() {
         $this->add_step(new restore_cdassessment360_activity_structure_step('cdassessment360_structure', 'cdassessment360.xml'));
     }

@@ -8,11 +8,11 @@
 //
 // Moodle is distributed in the hope that it will be useful,
 // but WITHOUT ANY WARRANTY; without even the implied warranty of
-// MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
+// MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
 // GNU General Public License for more details.
 //
 // You should have received a copy of the GNU General Public License
-// along with Moodle. If not, see <https://www.gnu.org/licenses/>.
+// along with Moodle.  If not, see <https://www.gnu.org/licenses/>.
 
 /**
  * Activity restore structure.
@@ -22,9 +22,9 @@
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 
-defined('MOODLE_INTERNAL') || die();
-
-/** Restore settings, rubric versions and user assessments with remapped IDs. */
+/**
+ * Restore settings, rubric versions and user assessments with remapped IDs.
+ */
 class restore_cdassessment360_activity_structure_step extends restore_activity_structure_step {
     /**
      * Define data paths recognised by this step.
@@ -89,7 +89,9 @@ class restore_cdassessment360_activity_structure_step extends restore_activity_s
         $DB->insert_record('cdassessment360_result', $data);
     }
 
-    /** Restore the activity description attachments. */
+    /**
+     * Restore the activity description attachments.
+     */
     protected function after_execute() {
         $this->add_related_files('mod_cdassessment360', 'intro', null);
     }
