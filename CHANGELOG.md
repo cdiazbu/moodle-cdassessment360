@@ -1,6 +1,9 @@
 # Changelog
 
-## Unreleased — documentación inicial
-- Definición, plan de trabajo, reglas de Codex y criterios de reutilización.
-- No se ha auditado ni integrado código PHP; no existe versión instalable.
-- Pendiente creación/publicación del repositorio y ejecución de pruebas Moodle.
+## En desarrollo · 29 de noviembre de 2026
+
+- Publicadas la documentación inicial, la estructura de ramas y las once tareas del backlog.
+- Auditado CD Rubric AI 1.1.1. Identificadas las definiciones nativas que se pueden reutilizar y los datos que conservará Tarea.
+- Contrastados Moodle core y cuatro proyectos externos, además del origen. Documentados el componente propuesto, la importación opcional y los criterios de revisión de A03.
+- Ejecutadas las pruebas originales en dos instalaciones aisladas de Moodle 4.5.16+. Detalles en [TESTING.md](TESTING.md).
+- La primera implementación del módulo queda pendiente de la decisión del propietario en A03.
