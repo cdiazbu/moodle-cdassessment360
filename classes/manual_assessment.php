@@ -94,8 +94,7 @@ final class manual_assessment {
             foreach (range(0, self::LEVELS - 1) as $level) {
                 $levels[] = trim(clean_param($descriptions[$row][$level] ?? '', PARAM_TEXT));
             }
-            if (
-                $name === '' && !array_filter($levels, static fn($value) => $value !== '')) {
+            if ($name === '' && !array_filter($levels, static fn($value) => $value !== '')) {
                 continue;
             }
             if (

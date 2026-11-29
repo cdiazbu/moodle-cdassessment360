@@ -2,8 +2,8 @@
 
 | Etapa | Entregable | Estado |
 |---|---|---|
-| 0.1 | Auditoría, ADR, continuidad/migración, plan de pruebas | Auditoría y línea base entregadas para revisión. Pendiente aprobar [ADR-0001](docs/adr/0001-component-and-migration.md). |
-| 0.2 | Rúbricas versionadas y heteroevaluación manual | Pendiente |
+| 0.1 | Auditoría, ADR, continuidad/migración, plan de pruebas | Auditoría integrada en develop y [ADR-0001](docs/adr/0001-component-and-migration.md) aprobado. |
+| 0.2 | Rúbricas versionadas y heteroevaluación manual | Primera implementación en revisión. |
 | 0.3 | Autoevaluación y visibilidad | Pendiente |
 | 0.4 | Coevaluación, moderación, cooperativa básica | Pendiente |
 | 0.5 | IA asistida e independiente, controles y evidencia | Pendiente |

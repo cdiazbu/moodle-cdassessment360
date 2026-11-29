@@ -6,4 +6,4 @@
 - Auditado CD Rubric AI 1.1.1. Identificadas las definiciones nativas que se pueden reutilizar y los datos que conservará Tarea.
 - Contrastados Moodle core y cuatro proyectos externos, además del origen. Documentados el componente propuesto, la importación opcional y los criterios de revisión de A03.
 - Ejecutadas las pruebas originales en dos instalaciones aisladas de Moodle 4.5.16+. Detalles en [TESTING.md](TESTING.md).
-- La primera implementación del módulo queda pendiente de la decisión del propietario en A03.
+- ADR aprobado. Primera actividad Moodle con edición de rúbricas versionadas, evaluación docente por criterio e historial de valoraciones cerradas.
