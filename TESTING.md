@@ -63,3 +63,13 @@ En ambos entornos pasaron `ci/bin/moodle-plugin-ci phplint`, `phpcs --max-warnin
 - **Pendientes.** Restauración con usuarios, traslado de rúbricas existentes, comprobación de exportación de todos los datos personales y revisión de accesibilidad con teclado y lector de pantalla. El libro de calificaciones se integra en A10.
 
 La [primera ejecución con la suite ampliada](https://github.com/cdiazbu/moodle-cdassessment360/actions/runs/46252246110) detectó formato PHP y dos fallos de aserción. Se ajustaron el formato, la representación de IDs entre motores y la configuración de la prueba de grupos. Los resultados de la tabla corresponden al código corregido.
+
+## A06 · Autoevaluación y visibilidad · 29 de noviembre de 2026
+
+El código `1c30044` pasó en Moodle 4.5.16+, PHP 8.3.37, PostgreSQL 17.12 y MariaDB 10.11.20. En ambos motores se ejecutaron `phplint`, `phpcs --max-warnings 0`, `phpdoc`, `mustache` y `phpunit` mediante Moodle Plugin CI. PHPUnit pasó ocho pruebas y 34 aserciones en cada BD. Chrome pasó un escenario y 33 pasos con `ci/bin/moodle-plugin-ci behat --profile chrome`. [CI del código](https://github.com/cdiazbu/moodle-cdassessment360/actions/runs/46254778488)
+
+Las pruebas cubren borrador privado, envío cerrado, reintento idéntico, rechazo de una edición desactualizada, separación entre estudiantes y acceso al informe antes y después de publicar la valoración docente. La publicación exige permisos docentes. El recorrido de Chrome inicia sesión con cuentas ficticias y vuelve a abrir el informe desde la actividad.
+
+**Actualización real A05 a A06.** El workflow instaló el commit A05 `160dc1a` en un sitio de CI, creó una valoración sintética mediante DML y ejecutó `php moodle/admin/cli/upgrade.php --non-interactive` con el código A06. En ambas bases se conservó la selección original y el estado sin publicar, y se pudo insertar una autoevaluación para el mismo estudiante y versión. [Procedimiento](.github/workflows/moodle.yml)
+
+La restauración con usuarios y la publicación al libro de calificaciones mantienen su alcance previsto en el backlog. Las primeras ejecuciones detectaron dos avisos de formato Moodle, corregidos antes de la validación final.
