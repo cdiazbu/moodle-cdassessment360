@@ -1,12 +1,12 @@
 # CD Assessment 360 AI
 
-Free · Open Source · AI Optional
+Proyecto libre para evaluar con una rúbrica común desde las perspectivas del estudiante, sus compañeros y el docente. Las propuestas de IA serán opcionales y revisables.
 
-Plugin Moodle en fase de definición y auditoría (0.1, sin versión instalable). Evaluación con rúbricas desde las perspectivas del estudiante, compañeros y docente, con propuestas opcionales de IA, comparación y mejora.
+**Estado a 29 de noviembre de 2026.** Sprint de auditoría en revisión. La documentación inicial está en `main` y `develop`. Se ha validado una línea base de CD Rubric AI en Moodle 4.5.16+ con dos bases de datos. CD Assessment 360 AI todavía carece de versión instalable. [Pruebas](TESTING.md) · [Backlog](BACKLOG.md)
 
-## Inicio
-Consulta [AGENTS.md](AGENTS.md), [documento maestro](docs/CD_Assessment_360_AI_Traspaso.md), [guía Codex](CODEX_START.md), [arquitectura](ARCHITECTURE.md), [roadmap](ROADMAP.md), [backlog](BACKLOG.md), [pruebas](TESTING.md) y [reutilización](docs/OPEN_SOURCE_REUSE.md).
+- [Auditoría de CD Rubric AI 1.1.1](docs/AUDIT.md) y [matriz de reutilización](docs/REUSE_AUDIT.md).
+- [Arquitectura y plan de implementación](ARCHITECTURE.md), [ADR y estrategia de migración](docs/adr/0001-component-and-migration.md) y [roadmap](ROADMAP.md).
+- [Documento maestro](docs/CD_Assessment_360_AI_Traspaso.md), [reglas del repositorio](AGENTS.md) y [guía para Codex](CODEX_START.md).
+- [Procedimiento de reutilización](docs/OPEN_SOURCE_REUSE.md), [procedencia](docs/THIRD_PARTY.md) y [seguridad](SECURITY.md).
 
-Origen: https://github.com/cdiazbu/moodle-local_rubricaia (auditoría pendiente). No existe todavía componente Frankenstyle confirmado ni paquete instalable. Moodle 4.5 es el objetivo de validación inicial, no una compatibilidad demostrada.
-
-Licencia prevista para aportaciones propias: GPL-3.0-or-later; preservar las licencias y autorías de cualquier código reutilizado. No publicar releases ni instalar en producción sin autorización del propietario.
+Licencia de las aportaciones propias: GPL-3.0-or-later. [Licencia](LICENSE)

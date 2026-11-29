@@ -1,0 +1,72 @@
+name: Rubric AI audit baseline
+on:
+  push:
+    branches: [audit/initial-review]
+    paths: [.github/workflows/audit-baseline.yml]
+
+permissions:
+  contents: read
+
+jobs:
+  origin:
+    name: Moodle 4.5 / PHP 8.3 / ${{ matrix.db }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    strategy:
+      fail-fast: false
+      matrix:
+        db: [pgsql, mariadb]
+    services:
+      postgres:
+        image: ${{ matrix.db == 'pgsql' && 'postgres:17' || '' }}
+        env:
+          POSTGRES_HOST_AUTH_METHOD: trust
+        ports: ['127.0.0.1:5432:5432']
+        options: --health-cmd pg_isready --health-interval 5s --health-timeout 5s --health-retries 15
+      mariadb:
+        image: ${{ matrix.db == 'mariadb' && 'mariadb:10.11' || '' }}
+        env:
+          MARIADB_ALLOW_EMPTY_ROOT_PASSWORD: '1'
+          MARIADB_ROOT_HOST: '%'
+        ports: ['127.0.0.1:3306:3306']
+        options: --health-cmd "healthcheck.sh --connect --innodb_initialized" --health-interval 5s --health-timeout 5s --health-retries 30
+    steps:
+      - name: Check out audited plugin
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          repository: cdiazbu/moodle-local_rubricaia
+          ref: c8dd85f496bb7e80588086eb42f842e67008c016
+          path: plugin
+          persist-credentials: false
+      - name: Check out audited Moodle core
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          repository: moodle/moodle
+          ref: b6b90b5d19ece6023872a652a457d110ae032f6c
+          path: core-source
+          persist-credentials: false
+      - uses: shivammathur/setup-php@eb7c497e18156a6bbabfef1d3a82760b9eda3962 # v2
+        with:
+          php-version: '8.3'
+          extensions: pgsql, mysqli, sodium, intl, soap, zip, gd
+          ini-values: max_input_vars=5000
+          coverage: none
+      - name: Install the isolated test site
+        env:
+          DB: ${{ matrix.db }}
+          DB_USER: ${{ matrix.db == 'pgsql' && 'postgres' || 'root' }}
+        run: |
+          sudo locale-gen en_AU.UTF-8
+          composer create-project --no-interaction --no-dev --prefer-dist moodlehq/moodle-plugin-ci ci 4.5.13
+          git -C core-source branch audit-baseline HEAD
+          export NVM_DIR="$HOME/.nvm"
+          ci/bin/moodle-plugin-ci install --repo="$GITHUB_WORKSPACE/core-source" --branch=audit-baseline --plugin=./plugin --db-host=127.0.0.1
+          test "$(git -C moodle rev-parse HEAD)" = "$(git -C core-source rev-parse HEAD)"
+      - name: Run syntax, coding standards and original tests
+        run: |
+          node --check plugin/ui.js
+          ci/bin/moodle-plugin-ci phplint
+          ci/bin/moodle-plugin-ci phpcs --max-warnings 0
+          ci/bin/moodle-plugin-ci phpdoc
+          ci/bin/moodle-plugin-ci mustache
+          ci/bin/moodle-plugin-ci phpunit

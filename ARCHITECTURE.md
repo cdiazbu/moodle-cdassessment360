@@ -1,5 +1,23 @@
-# Arquitectura — provisional
+# Arquitectura propuesta para CD Assessment 360 AI
 
-Estado: pendiente de auditoría. No fijar componente, esquema ni dependencia con Rubric AI antes de ADR-0001. Alternativas: núcleo local, actividad propia mod_, integración mediante API/plugintype nativo; comparar migración, gradebook, permisos, backup/restore y experiencia docente. El repositorio nuevo no obliga a cambiar el componente Moodle.
+El [ADR-0001](docs/adr/0001-component-and-migration.md) propone una actividad Moodle de curso con un contexto de módulo que reúne las perspectivas de una ronda. El alumno podrá valorar su trabajo o el de sus pares asignados; el docente podrá valorar, moderar y publicar. Cada acción tendrá una capacidad y una comprobación de alcance sobre el registro. [Evidencia del origen](docs/AUDIT.md) · [APIs y proyectos comparados](docs/REUSE_AUDIT.md)
 
-Capas propuestas: dominio de rúbricas/versiones/evaluaciones; servicios de asignación, comparación y moderación; integraciones Moodle; adaptador IA opcional; presentación accesible. Modelo conceptual: instrumento, versión inmutable, criterio/nivel/peso, proceso/ronda/sujeto, asignación, evaluación por criterio, evidencia, propuesta IA separada, decisión/feedback/publicación. Definir invariantes y transiciones en ADR antes de implementar. Ausencias no equivalen a cero; comparar versiones compatibles. IA no escribe notas oficiales. Ver documento maestro, §§8–9.
+| Elemento | Responsabilidad y regla verificable |
+|---|---|
+| Instrumento y versión | Crear manualmente una rúbrica o importar una definición nativa ya revisada. Fijar criterio, descriptor, orden, puntuación y regla de cálculo en una versión. Editar una versión en uso crea otra. |
+| Actividad, ronda y asignación | Una ronda usa una versión concreta. Identificar por separado al evaluador, el sujeto (usuario o grupo) y la perspectiva. Comprobar pertenencia al mismo módulo y acceso al grupo en el servidor. Una asignación cooperativa distingue producción grupal de contribución individual. |
+| Valoración humana | Un nivel por criterio perteneciente a su versión. Transiciones de borrador a enviada y, tras revisión, publicada o devuelta. Conservar el envío anterior y la decisión de moderación. Usar transacciones, restricciones de unicidad y control de revisión para reintentos y ediciones simultáneas. |
+| Propuesta de IA | Adaptador de `core_ai` con política de sitio y activación por actividad. Procesar en una acción explícita. Validar criterio, nivel y referencia de evidencia autorizada, registrar abstención y conservar decisión docente por separado. Pruebas con proveedor simulado, cuotas y errores. |
+| Comparador y feedback | Filtrar por destinatario, publicación, ronda y versión antes de agregar. Mostrar valor ausente o no aplicable y número de evaluadores válidos. Indicar revisiones o exclusiones. Tabla navegable por teclado con texto para discrepancias. |
+| Calificación | La nota oficial deriva por defecto de la valoración docente validada. Configurar la política y presentar la nota antes de publicarla. Una acción autorizada usa Gradebook API para el ítem propio. Comprobar bloqueo, override y repetición. |
+| Evidencia, privacidad y copias | File API para áreas propias y comprobación de acceso en cada lectura. Un enlace a una entrega mantiene las restricciones de la actividad de origen. Separar identidad reservada para moderación de la vista del alumnado, exportación y restauración. Incorporar Privacy API y backup con cada nuevo tipo de dato. |
+
+## Secuencia de implementación
+
+1. **A01–A04.** Verificar el origen, las APIs de Moodle 4.5, las opciones de empaquetado y la línea base. A03 resuelve la decisión de componente. [ADR y migración](docs/adr/0001-component-and-migration.md)
+2. **A05.** Crear el módulo mínimo, una rúbrica manual versionada y una valoración docente con niveles por criterio, en/es y controles de acceso. Guardar y cerrar sin IA. Probar edición posterior y dos actividades del mismo curso. El importador opcional tendrá pruebas de equivalencia antes de habilitar su uso.
+3. **A06–A07.** Añadir autoevaluación con visibilidad por estado; después, pares, grupos separados, moderación y contribución individual. Incluir pruebas por rol, descarga y exportación.
+4. **A08–A09.** Añadir propuestas de IA revisables y el comparador. El comparador también funcionará con perspectivas exclusivamente humanas. Cubrir discrepancias, evidencias insuficientes y resultados pendientes.
+5. **A10–A11.** Incorporar reevaluación y publicación explícita en el libro, completar exportación, borrado y restauración y verificar coexistencia y migración con datos ficticios. Revisar teclado, lector de pantalla y paquete antes de decidir su publicación.
+
+El [backlog](BACKLOG.md) enlaza cada entrega con sus criterios de aceptación y dependencias. Los identificadores de tablas, capacidades y rutas del módulo se concretarán tras la aprobación del ADR.
