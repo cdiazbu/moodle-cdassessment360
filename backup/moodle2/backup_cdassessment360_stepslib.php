@@ -42,12 +42,18 @@ class backup_cdassessment360_activity_structure_step extends backup_activity_str
         ]);
         $allocations = new backup_nested_element('peerallocations');
         $allocation = new backup_nested_element('peerallocation', ['id'], ['subjectid', 'evaluatorid', 'timecreated']);
+        $events = new backup_nested_element('events');
+        $event = new backup_nested_element('event', ['id'], [
+            'actorid', 'revision', 'state', 'selections', 'reason', 'timecreated',
+        ]);
         $activity->add_child($rubrics);
         $rubrics->add_child($rubric);
         $rubric->add_child($results);
         $results->add_child($result);
         $rubric->add_child($allocations);
         $allocations->add_child($allocation);
+        $allocation->add_child($events);
+        $events->add_child($event);
         $activity->set_source_table('cdassessment360', ['id' => backup::VAR_ACTIVITYID]);
         $rubric->set_source_table('cdassessment360_rubric', ['assessmentid' => backup::VAR_PARENTID]);
         if ($this->get_setting_value('userinfo')) {
@@ -57,6 +63,8 @@ class backup_cdassessment360_activity_structure_step extends backup_activity_str
             $allocation->set_source_table('cdassessment360_peer', ['rubricid' => backup::VAR_PARENTID]);
             $allocation->annotate_ids('user', 'subjectid');
             $allocation->annotate_ids('user', 'evaluatorid');
+            $event->set_source_table('cdassessment360_peerevent', ['peerid' => backup::VAR_PARENTID], 'revision');
+            $event->annotate_ids('user', 'actorid');
         }
         $activity->annotate_files('mod_cdassessment360', 'intro', null);
         return $this->prepare_activity_structure($activity);

@@ -106,7 +106,9 @@ final class peer_allocations {
         $records = $DB->get_records('cdassessment360_peer', [
             'assessmentid' => $cm->instance, 'rubricid' => $rubric->id,
         ], 'id ASC');
-        return array_filter($records, static fn($record) => isset($students[$record->evaluatorid], $students[$record->subjectid]));
+        return array_filter($records, fn($record) =>
+            isset($students[$record->evaluatorid], $students[$record->subjectid])
+            && $this->in_same_group($cm, (int)$record->evaluatorid, (int)$record->subjectid));
     }
 
     /**
@@ -115,6 +117,20 @@ final class peer_allocations {
      * @return array Assigned user records, visible to the reviewer only
      */
     public function my_recipients(): array {
+        $recipients = [];
+        foreach ($this->reviewer_allocations() as $record) {
+            $subjectid = (int)$record->subjectid;
+            $recipients[$subjectid] = \core_user::get_user($subjectid, '*', MUST_EXIST);
+        }
+        return $recipients;
+    }
+
+    /**
+     * Resolve the student's current assignments after rechecking enrolment and group membership.
+     *
+     * @return array
+     */
+    public function reviewer_allocations(): array {
         global $DB, $USER;
         if (!$this->manual->can_self_assess()) {
             throw new moodle_exception('invalidsubject', 'mod_cdassessment360');
@@ -127,17 +143,9 @@ final class peer_allocations {
         $records = $DB->get_records('cdassessment360_peer', [
             'assessmentid' => $cm->instance, 'rubricid' => $rubric->id, 'evaluatorid' => $USER->id,
         ], 'id ASC');
-        $recipients = [];
-        foreach ($records as $record) {
-            $subjectid = (int)$record->subjectid;
-            if (
-                is_enrolled($this->context, $subjectid, 'mod/cdassessment360:besubject', true)
-                && $this->in_same_group($cm, (int)$USER->id, $subjectid)
-            ) {
-                $recipients[$subjectid] = \core_user::get_user($subjectid, '*', MUST_EXIST);
-            }
-        }
-        return $recipients;
+        return array_filter($records, fn($record) =>
+            is_enrolled($this->context, (int)$record->subjectid, 'mod/cdassessment360:besubject', true)
+            && $this->in_same_group($cm, (int)$USER->id, (int)$record->subjectid));
     }
 
     /**

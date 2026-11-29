@@ -35,6 +35,7 @@ use moodle_exception;
  *
  * @covers \mod_cdassessment360\manual_assessment
  * @covers \mod_cdassessment360\peer_allocations
+ * @covers \mod_cdassessment360\peer_reviews
  * @covers \mod_cdassessment360\privacy\provider
  */
 final class manual_assessment_test extends advanced_testcase {
@@ -275,6 +276,79 @@ final class manual_assessment_test extends advanced_testcase {
         $this->expectException(moodle_exception::class);
         $this->expectExceptionMessage(get_string('invalidpeerpair', 'mod_cdassessment360'));
         $service->assign($version, (int)$student->id, (int)$recipient->id);
+    }
+
+    /**
+     * A return and resubmission preserve the original result and publish only the final revision.
+     */
+    public function test_peer_moderation_preserves_history(): void {
+        global $DB;
+        $this->resetAfterTest();
+        [$course, $teacher, $student, $context, $manual] = $this->scenario();
+        $generator = $this->getDataGenerator();
+        $recipient = $generator->create_user();
+        $generator->enrol_user($recipient->id, $course->id, 'student');
+        $allocations = new peer_allocations($context);
+        $reviews = new peer_reviews($context);
+        $this->setUser($teacher);
+        $version = $manual->publish(0, ['Argument'], [['Missing', 'Partial', 'Supported']]);
+        $peer = $allocations->assign($version, (int)$student->id, (int)$recipient->id);
+        $this->setUser($student);
+        $first = $reviews->submit($peer, 0, [1]);
+        self::assertSame($first, $reviews->submit($peer, 0, [1]));
+        $this->setUser($recipient);
+        self::assertSame([], $reviews->received());
+        $this->setUser($teacher);
+        $returned = $reviews->moderate($peer, 1, peer_reviews::RETURNED, 2);
+        self::assertSame($returned, $reviews->moderate($peer, 1, peer_reviews::RETURNED, 2));
+        $this->setUser($student);
+        $events = $reviews->reviewer_history($peer);
+        self::assertSame(2, (int)$events[0]->reason);
+        self::assertFalse(property_exists($events[0], 'actorid'));
+        $reviews->submit($peer, 2, [2]);
+        $this->setUser($teacher);
+        $reviews->moderate($peer, 3, peer_reviews::PUBLISHED, 0);
+        self::assertCount(4, $reviews->teacher_history($peer));
+        self::assertSame('[1]', $DB->get_field('cdassessment360_peerevent', 'selections', ['id' => $first]));
+        $this->setUser($recipient);
+        self::assertSame([
+            ['revision' => 1, 'items' => [['name' => 'Argument', 'descriptor' => 'Supported']]],
+        ], $reviews->received());
+        $this->expectException(moodle_exception::class);
+        $this->expectExceptionMessage(get_string('invalidpeerreview', 'mod_cdassessment360'));
+        $reviews->reviewer_history($peer);
+    }
+
+    /**
+     * An excluded review never becomes visible to its recipient, and its actor can be anonymised.
+     */
+    public function test_peer_exclusion_and_privacy(): void {
+        global $DB;
+        $this->resetAfterTest();
+        [$course, $teacher, $student, $context, $manual] = $this->scenario();
+        $generator = $this->getDataGenerator();
+        $recipient = $generator->create_user();
+        $generator->enrol_user($recipient->id, $course->id, 'student');
+        $allocations = new peer_allocations($context);
+        $reviews = new peer_reviews($context);
+        $this->setUser($teacher);
+        $version = $manual->publish(0, ['Argument'], [['Missing', 'Partial', 'Supported']]);
+        $peer = $allocations->assign($version, (int)$student->id, (int)$recipient->id);
+        $this->setUser($student);
+        $first = $reviews->submit($peer, 0, [1]);
+        $this->setUser($teacher);
+        $last = $reviews->moderate($peer, 1, peer_reviews::EXCLUDED, 3);
+        self::assertSame(3, (int)$reviews->teacher_history($peer)[0]->reason);
+        $this->setUser($recipient);
+        self::assertSame([], $reviews->received());
+        $list = new approved_contextlist($teacher, 'mod_cdassessment360', [$context->id]);
+        provider::delete_data_for_user($list);
+        self::assertNull($DB->get_field('cdassessment360_peerevent', 'actorid', ['id' => $last]));
+        self::assertSame('[1]', $DB->get_field('cdassessment360_peerevent', 'selections', ['id' => $first]));
+        $list = new approved_contextlist($recipient, 'mod_cdassessment360', [$context->id]);
+        provider::delete_data_for_user($list);
+        self::assertFalse($DB->record_exists('cdassessment360_peerevent', ['peerid' => $peer]));
+        self::assertFalse($DB->record_exists('cdassessment360_peer', ['id' => $peer]));
     }
 
     /**

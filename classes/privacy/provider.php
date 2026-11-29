@@ -60,7 +60,13 @@ final class provider implements
             'subjectid' => 'privacy:metadata:result:subjectid',
             'evaluatorid' => 'privacy:metadata:result:evaluatorid',
             'timecreated' => 'privacy:metadata:peer:timecreated',
-        ], 'privacy:metadata:peer');
+        ], 'privacy:metadata:peer')->add_database_table('cdassessment360_peerevent', [
+            'actorid' => 'privacy:metadata:peerevent:actorid',
+            'state' => 'privacy:metadata:result:state',
+            'selections' => 'privacy:metadata:result:selections',
+            'reason' => 'privacy:metadata:peerevent:reason',
+            'timecreated' => 'privacy:metadata:peerevent:timecreated',
+        ], 'privacy:metadata:peerevent');
     }
 
     /**
@@ -82,6 +88,16 @@ final class provider implements
                 ['component' => 'cdassessment360', 'level' => CONTEXT_MODULE, 'subjectid' => $userid, 'evaluatorid' => $userid],
             );
         }
+        $list->add_from_sql(
+            "SELECT c.id
+               FROM {context} c
+               JOIN {course_modules} cm ON cm.id = c.instanceid
+               JOIN {modules} m ON m.id = cm.module AND m.name = :component
+               JOIN {cdassessment360_peer} p ON p.assessmentid = cm.instance
+               JOIN {cdassessment360_peerevent} e ON e.peerid = p.id
+              WHERE c.contextlevel = :level AND e.actorid = :actor",
+            ['component' => 'cdassessment360', 'level' => CONTEXT_MODULE, 'actor' => $userid],
+        );
         return $list;
     }
 
@@ -104,6 +120,14 @@ final class provider implements
                 );
             }
         }
+        $userlist->add_from_sql(
+            'actorid',
+            "SELECT e.actorid
+               FROM {cdassessment360_peerevent} e
+               JOIN {cdassessment360_peer} p ON p.id = e.peerid
+              WHERE p.assessmentid = :id AND e.actorid IS NOT NULL",
+            ['id' => $instance],
+        );
     }
 
     /**
@@ -167,6 +191,57 @@ final class provider implements
                     ],
                 );
             }
+            self::export_peer_events($context, $id, (int)$userid);
+        }
+    }
+
+    /**
+     * Export the user's own actions and peer results addressed to them without counterparty identities.
+     *
+     * @param context_module $context Approved activity context
+     * @param int $id Activity instance ID
+     * @param int $userid Data subject
+     */
+    private static function export_peer_events(context_module $context, int $id, int $userid): void {
+        global $DB;
+        $events = $DB->get_records_sql(
+            'SELECT e.id, e.state, e.reason, e.selections, e.actorid, e.timecreated,
+                    r.revision AS rubricversion, r.definition
+               FROM {cdassessment360_peerevent} e
+               JOIN {cdassessment360_peer} p ON p.id = e.peerid
+               JOIN {cdassessment360_rubric} r ON r.id = p.rubricid AND r.assessmentid = p.assessmentid
+              WHERE p.assessmentid = :id AND (
+                    e.actorid = :actor OR p.evaluatorid = :reviewer OR (
+                        p.subjectid = :subject AND EXISTS (
+                            SELECT 1 FROM {cdassessment360_peerevent} published
+                             WHERE published.peerid = p.id AND published.state = :published
+                               AND (published.revision = e.revision OR published.revision = e.revision + 1)
+                        )
+                    )
+              )
+           ORDER BY e.id',
+            [
+                'id' => $id, 'actor' => $userid, 'reviewer' => $userid, 'subject' => $userid,
+                'published' => \mod_cdassessment360\peer_reviews::PUBLISHED,
+            ],
+        );
+        $number = 0;
+        foreach ($events as $event) {
+            $ownaction = (int)$event->actorid === $userid;
+            writer::with_context($context)->export_data(
+                [get_string('peerreviewdetail', 'mod_cdassessment360'), (string)(++$number)],
+                (object)[
+                    'version' => $event->rubricversion,
+                    'state' => $event->state,
+                    'reason' => $event->reason,
+                    'own_action' => $ownaction,
+                    'items' => $event->selections === null ? [] : \mod_cdassessment360\peer_reviews::selected_descriptors(
+                        json_decode($event->definition, true, flags: JSON_THROW_ON_ERROR),
+                        $event->selections,
+                    ),
+                    'time' => $ownaction ? \core_privacy\local\request\transform::datetime($event->timecreated) : null,
+                ],
+            );
         }
     }
 
@@ -179,6 +254,13 @@ final class provider implements
         global $DB;
         $id = self::instance_id($context);
         if ($id) {
+            $DB->delete_records_subquery(
+                'cdassessment360_peerevent',
+                'peerid',
+                'p',
+                'SELECT p.id FROM {cdassessment360_peer} p WHERE p.assessmentid = :id',
+                ['id' => $id],
+            );
             foreach (self::PARTICIPANT_TABLES as $table) {
                 $DB->delete_records($table, ['assessmentid' => $id]);
             }
@@ -219,11 +301,28 @@ final class provider implements
         }
         [$subjectsql, $subjects] = $DB->get_in_or_equal($ids, SQL_PARAMS_NAMED, 's');
         [$evaluatorsql, $evaluators] = $DB->get_in_or_equal($ids, SQL_PARAMS_NAMED, 'e');
+        $params = ['id' => $id] + $subjects + $evaluators;
+        $DB->delete_records_subquery(
+            'cdassessment360_peerevent',
+            'peerid',
+            'p',
+            "SELECT p.id FROM {cdassessment360_peer} p
+              WHERE p.assessmentid = :id AND (p.subjectid $subjectsql OR p.evaluatorid $evaluatorsql)",
+            $params,
+        );
+        [$actorsql, $actors] = $DB->get_in_or_equal($ids, SQL_PARAMS_NAMED, 'a');
+        $DB->set_field_select(
+            'cdassessment360_peerevent',
+            'actorid',
+            null,
+            "actorid $actorsql AND peerid IN (SELECT id FROM {cdassessment360_peer} WHERE assessmentid = :activity)",
+            ['activity' => $id] + $actors,
+        );
         foreach (self::PARTICIPANT_TABLES as $table) {
             $DB->delete_records_select(
                 $table,
                 "assessmentid = :id AND (subjectid $subjectsql OR evaluatorid $evaluatorsql)",
-                ['id' => $id] + $subjects + $evaluators,
+                $params,
             );
         }
     }

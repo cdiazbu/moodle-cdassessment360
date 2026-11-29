@@ -70,5 +70,24 @@ function xmldb_cdassessment360_upgrade($oldversion): bool {
         }
         upgrade_mod_savepoint(true, 2026112902, 'cdassessment360');
     }
+    if ($oldversion < 2026112903) {
+        $table = new xmldb_table('cdassessment360_peerevent');
+        $table->add_field('id', XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL, XMLDB_SEQUENCE);
+        $table->add_field('peerid', XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL);
+        $table->add_field('actorid', XMLDB_TYPE_INTEGER, '10');
+        $table->add_field('revision', XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL);
+        $table->add_field('state', XMLDB_TYPE_INTEGER, '2', null, XMLDB_NOTNULL);
+        $table->add_field('selections', XMLDB_TYPE_TEXT);
+        $table->add_field('reason', XMLDB_TYPE_INTEGER, '2', null, XMLDB_NOTNULL, null, '0');
+        $table->add_field('timecreated', XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL);
+        $table->add_key('primary', XMLDB_KEY_PRIMARY, ['id']);
+        $table->add_key('peerid', XMLDB_KEY_FOREIGN, ['peerid'], 'cdassessment360_peer', ['id']);
+        $table->add_key('actorid', XMLDB_KEY_FOREIGN, ['actorid'], 'user', ['id']);
+        $table->add_index('peer_revision', XMLDB_INDEX_UNIQUE, ['peerid', 'revision']);
+        if (!$manager->table_exists($table)) {
+            $manager->create_table($table);
+        }
+        upgrade_mod_savepoint(true, 2026112903, 'cdassessment360');
+    }
     return true;
 }

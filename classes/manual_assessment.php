@@ -380,7 +380,7 @@ final class manual_assessment {
      * @param array $selections Submitted levels
      * @param bool $partial Allow unselected levels
      */
-    private static function validate_selections(array $criteria, array $selections, bool $partial): void {
+    public static function validate_selections(array $criteria, array $selections, bool $partial): void {
         if (array_keys($selections) !== array_keys($criteria)) {
             throw new moodle_exception('invalidlevels', 'mod_cdassessment360');
         }
