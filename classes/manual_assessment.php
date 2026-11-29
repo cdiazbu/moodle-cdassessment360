@@ -38,6 +38,21 @@ final class manual_assessment {
     /** @var int Number of achievement levels per criterion. */
     public const LEVELS = 3;
 
+    /** @var int Teacher evaluation, including records from A05. */
+    public const TEACHER = 0;
+
+    /** @var int Student self-assessment. */
+    public const SELF = 1;
+
+    /** @var int Editable student draft. */
+    public const DRAFT = 0;
+
+    /** @var int Submitted self-assessment or closed teacher result. */
+    public const SUBMITTED = 1;
+
+    /** @var int Teacher result released to the assessed student. */
+    public const PUBLISHED = 2;
+
     /** @var context_module Context for all reads and writes. */
     private readonly context_module $context;
 
@@ -178,17 +193,12 @@ final class manual_assessment {
             $scope = ['id' => $rubricid, 'assessmentid' => $instanceid];
             $rubric = $DB->get_record('cdassessment360_rubric', $scope, '*', MUST_EXIST);
             $criteria = json_decode($rubric->definition, true, flags: JSON_THROW_ON_ERROR);
-            if (array_keys($selections) !== array_keys($criteria)) {
-                throw new moodle_exception('invalidlevels', 'mod_cdassessment360');
-            }
-            foreach ($criteria as $index => $criterion) {
-                $selection = $selections[$index];
-                if (!in_array($selection, range(0, count($criterion['levels']) - 1), true)) {
-                    throw new moodle_exception('invalidlevels', 'mod_cdassessment360');
-                }
-            }
+            self::validate_selections($criteria, $selections, false);
             $values = json_encode($selections, JSON_THROW_ON_ERROR);
-            $key = ['rubricid' => $rubricid, 'assessmentid' => $instanceid, 'subjectid' => $subjectid];
+            $key = [
+                'rubricid' => $rubricid, 'assessmentid' => $instanceid, 'subjectid' => $subjectid,
+                'perspective' => self::TEACHER,
+            ];
             $previous = $DB->get_record('cdassessment360_result', $key);
             if ($previous) {
                 if ((int)$previous->evaluatorid === (int)$USER->id && $values === $previous->selections) {
@@ -214,18 +224,175 @@ final class manual_assessment {
      * @return array
      */
     public function history(int $subjectid): array {
-        global $DB;
         if (!isset($this->subjects()[$subjectid])) {
             throw new moodle_exception('invalidsubject', 'mod_cdassessment360');
         }
+        return $this->read_history($subjectid, false);
+    }
+
+    /**
+     * Check active enrolment and participation in this activity.
+     *
+     * @return bool
+     */
+    public function can_self_assess(): bool {
+        return is_enrolled($this->context, null, 'mod/cdassessment360:besubject', true)
+            && has_capability('mod/cdassessment360:view', $this->context);
+    }
+
+    /**
+     * Read the current student's report.
+     *
+     * @return array
+     */
+    public function my_history(): array {
+        return $this->read_history($this->self_user_id(), true);
+    }
+
+    /**
+     * Read a student's own assessment for a rubric version.
+     *
+     * @param int $rubricid Rubric version ID
+     * @return stdClass|null
+     */
+    public function my_assessment(int $rubricid): ?stdClass {
+        global $DB;
+        return $DB->get_record('cdassessment360_result', [
+            'assessmentid' => $this->instance_id(), 'rubricid' => $rubricid,
+            'subjectid' => $this->self_user_id(), 'perspective' => self::SELF,
+        ]) ?: null;
+    }
+
+    /**
+     * Save or submit the student's assessment for the active round.
+     *
+     * @param int $rubricid Rubric version shown in the form
+     * @param int $editrevision Revision shown in the form
+     * @param array $selections Level index or null per criterion
+     * @param bool $submit Require all levels and close the assessment
+     */
+    public function save_self(int $rubricid, int $editrevision, array $selections, bool $submit): void {
+        global $DB;
+        $userid = $this->self_user_id();
+        $this->write(function (int $instanceid) use ($DB, $userid, $rubricid, $editrevision, $selections, $submit): int {
+            $rubric = $this->current_rubric();
+            if (!$rubric || (int)$rubric->id !== $rubricid) {
+                throw new moodle_exception('rubricchanged', 'mod_cdassessment360');
+            }
+            $criteria = json_decode($rubric->definition, true, flags: JSON_THROW_ON_ERROR);
+            self::validate_selections($criteria, $selections, !$submit);
+            $values = json_encode($selections, JSON_THROW_ON_ERROR);
+            $previous = $this->my_assessment($rubricid);
+            $state = $submit ? self::SUBMITTED : self::DRAFT;
+            if ($previous && (int)$previous->state === $state && $previous->selections === $values) {
+                return (int)$previous->id;
+            }
+            if ($previous && (int)$previous->state !== self::DRAFT) {
+                throw new moodle_exception('alreadyclosed', 'mod_cdassessment360');
+            }
+            if ((int)($previous->editrevision ?? 0) !== $editrevision) {
+                throw new moodle_exception('draftchanged', 'mod_cdassessment360');
+            }
+            $record = (object)['selections' => $values, 'state' => $state, 'editrevision' => $editrevision + 1];
+            if ($previous) {
+                $record->id = $previous->id;
+                $DB->update_record('cdassessment360_result', $record);
+                return (int)$previous->id;
+            }
+            $record->assessmentid = $instanceid;
+            $record->rubricid = $rubricid;
+            $record->subjectid = $userid;
+            $record->evaluatorid = $userid;
+            $record->perspective = self::SELF;
+            $record->timecreated = time();
+            return $DB->insert_record('cdassessment360_result', $record);
+        });
+    }
+
+    /**
+     * Publish a closed teacher result for an authorised student.
+     *
+     * @param int $subjectid Student ID
+     * @param int $resultid Teacher result ID
+     */
+    public function release(int $subjectid, int $resultid): void {
+        global $DB;
+        require_capability('mod/cdassessment360:evaluate', $this->context);
+        $this->write(function (int $instanceid) use ($DB, $subjectid, $resultid): int {
+            if (!isset($this->subjects()[$subjectid])) {
+                throw new moodle_exception('invalidsubject', 'mod_cdassessment360');
+            }
+            $record = $DB->get_record('cdassessment360_result', [
+                'id' => $resultid, 'assessmentid' => $instanceid, 'subjectid' => $subjectid,
+                'perspective' => self::TEACHER,
+            ], 'id, state', MUST_EXIST);
+            if ((int)$record->state === self::SUBMITTED) {
+                $DB->set_field('cdassessment360_result', 'state', self::PUBLISHED, ['id' => $record->id]);
+            }
+            return (int)$record->id;
+        });
+    }
+
+    /**
+     * Resolve the assessment owner from the session.
+     *
+     * @return int
+     */
+    private function self_user_id(): int {
+        global $USER;
+        if (!$this->can_self_assess()) {
+            throw new moodle_exception('invalidsubject', 'mod_cdassessment360');
+        }
+        return (int)$USER->id;
+    }
+
+    /**
+     * Read records filtered by scope and publication state.
+     *
+     * @param int $subjectid Authorised student
+     * @param bool $studentview Restrict teacher results to published ones
+     * @return array
+     */
+    private function read_history(int $subjectid, bool $studentview): array {
+        global $DB;
+        $visibility = $studentview
+            ? 'AND (r.perspective = :self OR (r.perspective = :teacher AND r.state = :published))'
+            : '';
+        $params = ['instanceid' => $this->instance_id(), 'subjectid' => $subjectid, 'draft' => self::DRAFT];
+        if ($studentview) {
+            $params += ['self' => self::SELF, 'teacher' => self::TEACHER, 'published' => self::PUBLISHED];
+        }
         return $DB->get_records_sql(
-            'SELECT r.id, r.timecreated, r.selections, v.revision, v.definition
+            "SELECT r.id, r.timecreated, r.selections, r.perspective, r.state, v.revision, v.definition
                FROM {cdassessment360_result} r
                JOIN {cdassessment360_rubric} v ON v.id = r.rubricid AND v.assessmentid = r.assessmentid
-              WHERE r.assessmentid = :instanceid AND r.subjectid = :subjectid
-           ORDER BY v.revision DESC',
-            ['instanceid' => $this->instance_id(), 'subjectid' => $subjectid],
+              WHERE r.assessmentid = :instanceid AND r.subjectid = :subjectid AND r.state > :draft
+                    $visibility
+           ORDER BY v.revision DESC, r.perspective ASC",
+            $params,
         );
+    }
+
+    /**
+     * Validate level positions against the stored criteria.
+     *
+     * @param array $criteria Stored criteria
+     * @param array $selections Submitted levels
+     * @param bool $partial Allow unselected levels
+     */
+    private static function validate_selections(array $criteria, array $selections, bool $partial): void {
+        if (array_keys($selections) !== array_keys($criteria)) {
+            throw new moodle_exception('invalidlevels', 'mod_cdassessment360');
+        }
+        foreach ($criteria as $index => $criterion) {
+            $selection = $selections[$index];
+            if ($partial && $selection === null) {
+                continue;
+            }
+            if (!in_array($selection, range(0, count($criterion['levels']) - 1), true)) {
+                throw new moodle_exception('invalidlevels', 'mod_cdassessment360');
+            }
+        }
     }
 
     /**

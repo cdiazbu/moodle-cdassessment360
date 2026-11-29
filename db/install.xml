@@ -34,7 +34,7 @@
         <INDEX NAME="assessment_revision" UNIQUE="true" FIELDS="assessmentid, revision"/>
       </INDEXES>
     </TABLE>
-    <TABLE NAME="cdassessment360_result" COMMENT="Closed manual evaluations per rubric version">
+    <TABLE NAME="cdassessment360_result" COMMENT="Human evaluations per rubric version">
       <FIELDS>
         <FIELD NAME="id" TYPE="int" LENGTH="10" NOTNULL="true" SEQUENCE="true"/>
         <FIELD NAME="assessmentid" TYPE="int" LENGTH="10" NOTNULL="true" SEQUENCE="false"/>
@@ -42,6 +42,9 @@
         <FIELD NAME="subjectid" TYPE="int" LENGTH="10" NOTNULL="true" SEQUENCE="false"/>
         <FIELD NAME="evaluatorid" TYPE="int" LENGTH="10" NOTNULL="true" SEQUENCE="false"/>
         <FIELD NAME="selections" TYPE="text" NOTNULL="true" SEQUENCE="false"/>
+        <FIELD NAME="perspective" TYPE="int" LENGTH="2" NOTNULL="true" DEFAULT="0" SEQUENCE="false"/>
+        <FIELD NAME="state" TYPE="int" LENGTH="2" NOTNULL="true" DEFAULT="1" SEQUENCE="false"/>
+        <FIELD NAME="editrevision" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="1" SEQUENCE="false"/>
         <FIELD NAME="timecreated" TYPE="int" LENGTH="10" NOTNULL="true" SEQUENCE="false"/>
       </FIELDS>
       <KEYS>
@@ -52,7 +55,7 @@
         <KEY NAME="evaluatorid" TYPE="foreign" FIELDS="evaluatorid" REFTABLE="user" REFFIELDS="id"/>
       </KEYS>
       <INDEXES>
-        <INDEX NAME="rubric_subject" UNIQUE="true" FIELDS="rubricid, subjectid"/>
+        <INDEX NAME="rubric_subject_perspective" UNIQUE="true" FIELDS="rubricid, subjectid, perspective"/>
       </INDEXES>
     </TABLE>
   </TABLES>

@@ -80,3 +80,52 @@ jobs:
       - name: Behat in Chrome
         if: ${{ !cancelled() && steps.install.outcome == 'success' && matrix.db == 'pgsql' }}
         run: ci/bin/moodle-plugin-ci behat --profile chrome
+      - name: Upgrade a site with an existing A05 assessment
+        if: ${{ !cancelled() && steps.install.outcome == 'success' }}
+        run: |
+          # The normal site database is separate from the PHPUnit and Behat prefixes.
+          previous=160dc1aea5f44f9596e5014c3e6ff247c90e8d25
+          git -C plugin fetch --depth=1 origin "$previous"
+          staging="$(mktemp -d)"
+          mv moodle/mod/cdassessment360 "$staging/current"
+          mkdir moodle/mod/cdassessment360
+          git -C plugin archive "$previous" -- backup classes db lang templates lib.php mod_form.php version.php view.php |
+            tar -x -C moodle/mod/cdassessment360
+          testadminpass="$(openssl rand -hex 18)Aa1!"
+          php moodle/admin/cli/install_database.php --agree-license --adminpass="$testadminpass" --fullname='CI only' --shortname=CI
+          php <<'PHP'
+          <?php
+          define('CLI_SCRIPT', true);
+          require 'moodle/config.php';
+          $now = time();
+          $id = $DB->insert_record('cdassessment360', (object)[
+              'course' => SITEID, 'name' => 'Synthetic upgrade fixture', 'intro' => '',
+              'timecreated' => $now, 'timemodified' => $now,
+          ]);
+          $rubric = $DB->insert_record('cdassessment360_rubric', (object)[
+              'assessmentid' => $id, 'revision' => 1, 'timecreated' => $now,
+              'definition' => '[{"name":"Argument","levels":["Missing","Partial","Supported"]}]',
+          ]);
+          $adminid = get_admin()->id;
+          $DB->insert_record('cdassessment360_result', (object)[
+              'assessmentid' => $id, 'rubricid' => $rubric, 'subjectid' => $adminid,
+              'evaluatorid' => $adminid, 'selections' => '[2]', 'timecreated' => $now,
+          ]);
+          PHP
+          mv moodle/mod/cdassessment360 "$staging/previous"
+          mv "$staging/current" moodle/mod/cdassessment360
+          php moodle/admin/cli/upgrade.php --non-interactive
+          php <<'PHP'
+          <?php
+          define('CLI_SCRIPT', true);
+          require 'moodle/config.php';
+          $row = $DB->get_record('cdassessment360_result', [], '*', MUST_EXIST);
+          if ((int)$row->perspective !== 0 || (int)$row->state !== 1 || $row->selections !== '[2]') {
+              throw new RuntimeException('The A05 result changed or became publicly visible.');
+          }
+          unset($row->id);
+          $row->perspective = 1;
+          $row->state = 0;
+          $DB->insert_record('cdassessment360_result', $row);
+          echo "Existing teacher result retained; self-assessment can coexist.\n";
+          PHP

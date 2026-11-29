@@ -74,13 +74,48 @@
     <button class="btn btn-primary" type="submit">{{#str}} closeassessment, mod_cdassessment360 {{/str}}</button>
 </form>
 {{/isevaluating}}
+{{/canevaluate}}
+{{#isselfevaluating}}
+<h2>{{#str}} selfassessment, mod_cdassessment360 {{/str}}</h2>
+<p>{{#str}} selfinstructions, mod_cdassessment360 {{/str}}</p>
+<form method="post" action="{{url}}" class="mb-4">
+    <input type="hidden" name="sesskey" value="{{sesskey}}">
+    <input type="hidden" name="rubricid" value="{{rubricid}}">
+    <input type="hidden" name="editrevision" value="{{editrevision}}">
+    {{#selfevaluation}}
+    <label class="d-block mb-3">{{name}}
+        <select class="form-select custom-select" name="selection[{{index}}]">
+            <option value="">{{#str}} chooselevel, mod_cdassessment360 {{/str}}</option>
+            {{#options}}
+            <option value="{{value}}" {{#selected}}selected{{/selected}}>{{descriptor}}</option>
+            {{/options}}
+        </select>
+    </label>
+    {{/selfevaluation}}
+    <button class="btn btn-secondary" type="submit" name="action" value="savedraft">
+        {{#str}} savedraft, mod_cdassessment360 {{/str}}
+    </button>
+    <button class="btn btn-primary" type="submit" name="action" value="submitself">
+        {{#str}} submitself, mod_cdassessment360 {{/str}}
+    </button>
+</form>
+{{/isselfevaluating}}
 {{#hashistory}}
 <h2>{{#str}} history, mod_cdassessment360 {{/str}}</h2>
 {{#history}}
 <h3>{{label}}</h3>
+<p>{{status}}</p>
 <dl>
     {{#items}}<dt>{{name}}</dt><dd>{{descriptor}}</dd>{{/items}}
 </dl>
+{{#canrelease}}
+<form method="post" action="{{url}}" class="mb-4">
+    <input type="hidden" name="sesskey" value="{{sesskey}}">
+    <input type="hidden" name="action" value="release">
+    <input type="hidden" name="subject" value="{{subject}}">
+    <input type="hidden" name="resultid" value="{{id}}">
+    <button class="btn btn-secondary" type="submit">{{#str}} releaseresult, mod_cdassessment360 {{/str}}</button>
+</form>
+{{/canrelease}}
 {{/history}}
 {{/hashistory}}
-{{/canevaluate}}

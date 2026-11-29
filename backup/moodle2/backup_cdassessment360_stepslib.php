@@ -37,7 +37,9 @@ class backup_cdassessment360_activity_structure_step extends backup_activity_str
         $rubrics = new backup_nested_element('rubrics');
         $rubric = new backup_nested_element('rubric', ['id'], ['revision', 'definition', 'timecreated']);
         $results = new backup_nested_element('results');
-        $result = new backup_nested_element('result', ['id'], ['subjectid', 'evaluatorid', 'selections', 'timecreated']);
+        $result = new backup_nested_element('result', ['id'], [
+            'subjectid', 'evaluatorid', 'selections', 'perspective', 'state', 'editrevision', 'timecreated',
+        ]);
         $activity->add_child($rubrics);
         $rubrics->add_child($rubric);
         $rubric->add_child($results);
