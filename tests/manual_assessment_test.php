@@ -52,7 +52,8 @@ final class manual_assessment_test extends advanced_testcase {
         $history = array_values($service->history((int)$student->id));
         self::assertSame('Argument', json_decode($history[0]->definition, true)[0]['name']);
         self::assertSame([2], json_decode($history[0]->selections, true));
-        self::assertSame([$context->id], provider::get_contexts_for_userid((int)$student->id)->get_contextids());
+        $contexts = provider::get_contexts_for_userid((int)$student->id)->get_contextids();
+        self::assertSame([(int)$context->id], array_map('intval', $contexts));
         $other = $this->getDataGenerator()->create_module('cdassessment360', ['course' => $course->id]);
         $otherservice = new manual_assessment(context_module::instance($other->cmid));
         self::assertSame([], $otherservice->history((int)$student->id));
@@ -79,7 +80,7 @@ final class manual_assessment_test extends advanced_testcase {
      */
     public function test_separate_groups(): void {
         $this->resetAfterTest();
-        [$course, $teacher, $student, $context] = $this->scenario();
+        [$course, $teacher, $student, $context] = $this->scenario(SEPARATEGROUPS);
         $generator = $this->getDataGenerator();
         $group = $generator->create_group(['courseid' => $course->id]);
         $generator->create_group_member(['groupid' => $group->id, 'userid' => $teacher->id]);
@@ -91,11 +92,11 @@ final class manual_assessment_test extends advanced_testcase {
         $role = create_role('Test restricted assessor', 'testrestrictedassessor', '');
         assign_capability('moodle/site:accessallgroups', CAP_PROHIBIT, $role, $context->id);
         role_assign($role, $teacher->id, $context->id);
-        $activity = $generator->create_module('cdassessment360', ['course' => $course->id, 'groupmode' => SEPARATEGROUPS]);
-        $groupcontext = context_module::instance($activity->cmid);
-        role_assign($role, $teacher->id, $groupcontext->id);
         $this->setUser($teacher);
-        $service = new manual_assessment($groupcontext);
+        self::assertFalse(has_capability('moodle/site:accessallgroups', $context));
+        $cm = get_fast_modinfo($course->id)->get_cm($context->instanceid);
+        self::assertSame(SEPARATEGROUPS, (int)groups_get_activity_groupmode($cm));
+        $service = new manual_assessment($context);
         $version = $service->publish(0, ['Argument'], [['Missing', 'Partial', 'Supported']]);
         self::assertArrayHasKey($allowed->id, $service->subjects());
         self::assertArrayNotHasKey($student->id, $service->subjects());
@@ -142,11 +143,12 @@ final class manual_assessment_test extends advanced_testcase {
     /**
      * Prepare one activity with standard teacher and student roles.
      *
+     * @param int $groupmode Forced course group mode
      * @return array
      */
-    private function scenario(): array {
+    private function scenario(int $groupmode = NOGROUPS): array {
         $generator = $this->getDataGenerator();
-        $course = $generator->create_course();
+        $course = $generator->create_course(['groupmode' => $groupmode, 'groupmodeforce' => 1]);
         $teacher = $generator->create_user();
         $student = $generator->create_user();
         $generator->enrol_user($teacher->id, $course->id, 'editingteacher');

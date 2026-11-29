@@ -2,7 +2,7 @@
 
 Proyecto libre para evaluar con una rúbrica común desde las perspectivas del estudiante, sus compañeros y el docente. Las propuestas de IA serán opcionales y revisables.
 
-**Estado a 29 de noviembre de 2026.** Sprint de auditoría en revisión. La documentación inicial está en `main` y `develop`. Se ha validado una línea base de CD Rubric AI en Moodle 4.5.16+ con dos bases de datos. CD Assessment 360 AI todavía carece de versión instalable. [Pruebas](TESTING.md) · [Backlog](BACKLOG.md)
+**Estado a 29 de noviembre de 2026.** La rama A05 incluye una actividad alfa para Moodle de pruebas. [Pruebas](TESTING.md) · [Backlog](BACKLOG.md)
 
 - [Auditoría de CD Rubric AI 1.1.1](docs/AUDIT.md) y [matriz de reutilización](docs/REUSE_AUDIT.md).
 - [Arquitectura y plan de implementación](ARCHITECTURE.md), [ADR y estrategia de migración](docs/adr/0001-component-and-migration.md) y [roadmap](ROADMAP.md).
