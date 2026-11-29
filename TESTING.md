@@ -1,6 +1,6 @@
 # Plan y registro de pruebas
 
-Los criterios T01–T12 corresponden al producto 360. Continúan pendientes hasta disponer de un módulo instalable. La línea base de Rubric AI se registra debajo.
+Los criterios T01–T12 corresponden al producto 360. La cobertura de A05 y la línea base de Rubric AI se registran por separado.
 
 | ID | Prueba | Criterio |
 |---|---|---|
@@ -46,3 +46,20 @@ Cuatro casos ejercitaron edición parcial, rechazo de puntuación duplicada, rec
 **Matriz oficial de referencia.** Moodle 4.5 requiere PHP de 64 bits, mínimo 8.1, sodium y max_input_vars ≥ 5000. Admite PHP 8.3. Los mínimos de BD son PostgreSQL 13, MariaDB 10.6.7, MySQL/Aurora MySQL 8.0, SQL Server 2017 y Oracle 19c. La cobertura ejecutada se limita a las dos filas anteriores. [Requisitos oficiales de Moodle 4.5](https://moodledev.io/general/releases/4.5)
 
 **Verificación local de entrega.** Se revisaron el inventario y el diff, rutas de enlaces Markdown, patrones habituales de claves, configuración privada y correo en los archivos de destino. Se comprobó la sintaxis de ui.js con Node y el estado limpio del clon del origen. Los controles de formato y de enlaces se pueden repetir en una copia limpia. No se instalaron servicios locales.
+
+## A05 · Evaluación docente manual · 29 de noviembre de 2026
+
+La PR ejecutó el commit de código `7be7225fb946abe9d4c6001fb4dd58f86e005cdc` sobre Moodle 4.5.16+ (`b6b90b5d19ece6023872a652a457d110ae032f6c`), PHP 8.3.37 y PHPUnit 9.6.34, con datos ficticios y sin proveedor IA. [Ejecución de la PR](https://github.com/cdiazbu/moodle-cdassessment360/actions/runs/46252468250)
+
+| Entorno | PHPUnit | Behat en Chrome |
+|---|---|---|
+| PostgreSQL 17.12 | 5 pruebas y 20 aserciones correctas | 1 escenario y 19 pasos correctos |
+| MariaDB 10.11.20 | 5 pruebas y 20 aserciones correctas | Se ejecuta en PostgreSQL |
+
+En ambos entornos pasaron `ci/bin/moodle-plugin-ci phplint`, `phpcs --max-warnings 0`, `phpdoc`, `mustache` y `phpunit`. La comprobación de navegador usó `ci/bin/moodle-plugin-ci behat --profile chrome`. El comando de instalación y las referencias están en [el workflow](.github/workflows/moodle.yml).
+
+- **T02 y T03.** Publicación de dos versiones, conservación de los niveles y descriptores históricos, reintento idéntico, prohibición de cierre para el alumno y separación entre actividades. Behat comprueba publicación de rúbrica, selección de estudiante, cierre, historial y vista de alumno.
+- **Cobertura parcial de T01, T05, T06 y T10.** Instalación limpia en CI, duplicación sin usuarios, docente restringido en un curso que fuerza grupos separados, recorrido sin proveedor IA y borrado solicitado por el evaluador.
+- **Pendientes.** Restauración con usuarios, traslado de rúbricas existentes, comprobación de exportación de todos los datos personales y revisión de accesibilidad con teclado y lector de pantalla. El libro de calificaciones se integra en A10.
+
+La [primera ejecución con la suite ampliada](https://github.com/cdiazbu/moodle-cdassessment360/actions/runs/46252246110) detectó formato PHP y dos fallos de aserción. Se ajustaron el formato, la representación de IDs entre motores y la configuración de la prueba de grupos. Los resultados de la tabla corresponden al código corregido.

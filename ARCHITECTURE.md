@@ -1,6 +1,6 @@
 # Arquitectura propuesta para CD Assessment 360 AI
 
-El [ADR-0001](docs/adr/0001-component-and-migration.md) propone una actividad Moodle de curso con un contexto de módulo que reúne las perspectivas de una ronda. El alumno podrá valorar su trabajo o el de sus pares asignados; el docente podrá valorar, moderar y publicar. Cada acción tendrá una capacidad y una comprobación de alcance sobre el registro. [Evidencia del origen](docs/AUDIT.md) · [APIs y proyectos comparados](docs/REUSE_AUDIT.md)
+El [ADR-0001](docs/adr/0001-component-and-migration.md) adopta una actividad Moodle de curso con un contexto de módulo que reúne las perspectivas de una ronda. El alumno podrá valorar su trabajo o el de sus pares asignados; el docente podrá valorar, moderar y publicar. Cada acción tendrá una capacidad y una comprobación de alcance sobre el registro. [Evidencia del origen](docs/AUDIT.md) · [APIs y proyectos comparados](docs/REUSE_AUDIT.md)
 
 | Elemento | Responsabilidad y regla verificable |
 |---|---|
@@ -20,4 +20,4 @@ El [ADR-0001](docs/adr/0001-component-and-migration.md) propone una actividad Mo
 4. **A08–A09.** Añadir propuestas de IA revisables y el comparador. El comparador también funcionará con perspectivas exclusivamente humanas. Cubrir discrepancias, evidencias insuficientes y resultados pendientes.
 5. **A10–A11.** Incorporar reevaluación y publicación explícita en el libro, completar exportación, borrado y restauración y verificar coexistencia y migración con datos ficticios. Revisar teclado, lector de pantalla y paquete antes de decidir su publicación.
 
-El [backlog](BACKLOG.md) enlaza cada entrega con sus criterios de aceptación y dependencias. Los identificadores de tablas, capacidades y rutas del módulo se concretarán tras la aprobación del ADR.
+El [backlog](BACKLOG.md) enlaza cada entrega con sus criterios de aceptación y dependencias. A05 implementa la actividad, versiones de rúbrica y valoraciones cerradas. Cada valoración se vincula a una versión y un estudiante. Las rondas y perspectivas adicionales se incorporarán en sus respectivas entregas.
