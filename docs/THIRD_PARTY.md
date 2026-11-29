@@ -10,3 +10,5 @@
 Los plugins examinados para A07/A09 son referencias de diseño y pruebas. El árbol de destino no incorpora clases, plantillas ni recursos de esos plugins. La [matriz](REUSE_AUDIT.md) identifica autoría, licencia y usos permitidos antes de cualquier adaptación futura.
 
 A05 usa las interfaces de actividades, capacidades, grupos, formularios, Privacy API y backup/restore de Moodle core. Se contrastaron las estructuras de `mod_choice` y el caso de duplicación de `mod_data` en el commit auditado. Las clases de la actividad implementan sus propias tablas y reglas. El workflow `.github/workflows/moodle.yml` adapta la línea base a la suite propia e incorpora Behat. Rubrics report sirvió como referencia para la invocación de Behat en Chrome.
+
+A07 reutiliza los grupos, agrupamientos y capacidades nativos de Moodle. Se tomó como referencia la asignación revisor–envío de Taller en `mod/workshop/locallib.php` y el cierre y la visibilidad de `mod_threesixo` descritos en [la matriz](REUSE_AUDIT.md). La asignación propia vincula revisor, destinatario y versión. La funcionalidad usa el modelo de participación de 360 y evita una dependencia de las tablas de Taller o de WebPA.

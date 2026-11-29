@@ -73,3 +73,11 @@ Las pruebas cubren borrador privado, envío cerrado, reintento idéntico, rechaz
 **Actualización real A05 a A06.** El workflow instaló el commit A05 `160dc1a` en un sitio de CI, creó una valoración sintética mediante DML y ejecutó `php moodle/admin/cli/upgrade.php --non-interactive` con el código A06. En ambas bases se conservó la selección original y el estado sin publicar, y se pudo insertar una autoevaluación para el mismo estudiante y versión. [Procedimiento](.github/workflows/moodle.yml)
 
 La restauración con usuarios y la publicación al libro de calificaciones mantienen su alcance previsto en el backlog. Las primeras ejecuciones detectaron dos avisos de formato Moodle, corregidos antes de la validación final.
+
+## A07 · Asignación manual de pares · 29 de noviembre de 2026
+
+En Moodle 4.5.16+, PHP 8.3.37, PostgreSQL 17.12 y MariaDB 10.11.20, PHPUnit pasó diez pruebas y 46 aserciones por motor. Chrome completó dos escenarios y 53 pasos. La asignación se probó con reintentos, cambio de versión, visibilidad del revisor y del destinatario, borrado de datos personales, rechazo entre grupos separados y retirada de un miembro del grupo compartido. Los comandos reproducibles están en [el workflow](.github/workflows/moodle.yml). [CI del código](https://github.com/cdiazbu/moodle-cdassessment360/actions/runs/46255814375)
+
+El ensayo de upgrade desde A05 vuelve a comprobar que la valoración anterior conserva el nivel y sigue privada. Las primeras ejecuciones detectaron un error de formato en una aserción de privacidad. La corrección solo reformateó esa aserción. [Primera ejecución con 46 aserciones](https://github.com/cdiazbu/moodle-cdassessment360/actions/runs/46255657907)
+
+Pendientes en A07: envío de coevaluaciones, decisiones de moderación, trabajo grupal y contribuciones, autorización de archivos y validación de restauración con usuarios. La página de asignaciones no da acceso a entregas ni a informes de valoración.

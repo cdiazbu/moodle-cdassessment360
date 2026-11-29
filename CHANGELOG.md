@@ -9,3 +9,5 @@
 - ADR aprobado. Primera actividad Moodle con edición de rúbricas versionadas, evaluación docente por criterio e historial de valoraciones cerradas.
 
 - Autoevaluación con borradores privados, envío con cierre y publicación explícita de la evaluación docente al destinatario. La actualización conserva como privadas las valoraciones de A05.
+
+- Primera entrega de A07 con asignaciones manuales de pares por versión. Se comprueban matrícula, ámbito docente y grupo compartido. La lista del estudiante muestra solo a quién debe evaluar.

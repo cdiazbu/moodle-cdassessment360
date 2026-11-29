@@ -58,5 +58,25 @@
         <INDEX NAME="rubric_subject_perspective" UNIQUE="true" FIELDS="rubricid, subjectid, perspective"/>
       </INDEXES>
     </TABLE>
+    <TABLE NAME="cdassessment360_peer" COMMENT="Manual peer allocations for a rubric version">
+      <FIELDS>
+        <FIELD NAME="id" TYPE="int" LENGTH="10" NOTNULL="true" SEQUENCE="true"/>
+        <FIELD NAME="assessmentid" TYPE="int" LENGTH="10" NOTNULL="true" SEQUENCE="false"/>
+        <FIELD NAME="rubricid" TYPE="int" LENGTH="10" NOTNULL="true" SEQUENCE="false"/>
+        <FIELD NAME="evaluatorid" TYPE="int" LENGTH="10" NOTNULL="true" SEQUENCE="false"/>
+        <FIELD NAME="subjectid" TYPE="int" LENGTH="10" NOTNULL="true" SEQUENCE="false"/>
+        <FIELD NAME="timecreated" TYPE="int" LENGTH="10" NOTNULL="true" SEQUENCE="false"/>
+      </FIELDS>
+      <KEYS>
+        <KEY NAME="primary" TYPE="primary" FIELDS="id"/>
+        <KEY NAME="assessmentid" TYPE="foreign" FIELDS="assessmentid" REFTABLE="cdassessment360" REFFIELDS="id"/>
+        <KEY NAME="rubricid" TYPE="foreign" FIELDS="rubricid" REFTABLE="cdassessment360_rubric" REFFIELDS="id"/>
+        <KEY NAME="evaluatorid" TYPE="foreign" FIELDS="evaluatorid" REFTABLE="user" REFFIELDS="id"/>
+        <KEY NAME="subjectid" TYPE="foreign" FIELDS="subjectid" REFTABLE="user" REFFIELDS="id"/>
+      </KEYS>
+      <INDEXES>
+        <INDEX NAME="rubric_pair" UNIQUE="true" FIELDS="rubricid, evaluatorid, subjectid"/>
+      </INDEXES>
+    </TABLE>
   </TABLES>
 </XMLDB>

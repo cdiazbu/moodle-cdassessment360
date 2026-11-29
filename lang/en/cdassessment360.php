@@ -23,6 +23,8 @@
  */
 
 $string['alreadyclosed'] = 'This assessment is already closed for this version.';
+$string['assignpeer'] = 'Assign peer review';
+$string['backtoassessment'] = 'Back to the activity';
 $string['busy'] = 'The activity is busy. Try again.';
 $string['cdassessment360:addinstance'] = 'Add a CD Assessment 360 activity';
 $string['cdassessment360:besubject'] = 'Be assessed as a student';
@@ -44,14 +46,22 @@ $string['editrubric'] = 'Edit rubric';
 $string['evaluate'] = 'Teacher assessment';
 $string['history'] = 'Closed assessments';
 $string['invalidlevels'] = 'Choose one valid level for every criterion.';
+$string['invalidpeerpair'] = 'Choose two different eligible students. In separate groups they must share a group.';
 $string['invalidrubric'] = 'Use distinct criterion names (up to 100 characters) and three distinct descriptions for each (up to 500 characters each).';
 $string['invalidsubject'] = 'This student is unavailable in this activity.';
 $string['level'] = 'Level {$a}';
 $string['modulename'] = 'CD Assessment 360 AI';
 $string['modulenameplural'] = 'CD Assessment 360 activities';
+$string['nopeerallocations'] = 'You have no peer allocations in this round.';
 $string['norubric'] = 'The rubric has not been published.';
+$string['peerallocations'] = 'Peer allocations';
+$string['peerassigned'] = 'Peer review assigned.';
+$string['peerrecipient'] = 'Student assessed';
+$string['peerreviewer'] = 'Student reviewing';
 $string['pluginadministration'] = 'CD Assessment 360 administration';
 $string['pluginname'] = 'CD Assessment 360 AI';
+$string['privacy:metadata:peer'] = 'Manual peer assignments.';
+$string['privacy:metadata:peer:timecreated'] = 'When the peer was assigned.';
 $string['privacy:metadata:result'] = 'Closed teacher assessments and their authorship.';
 $string['privacy:metadata:result:evaluatorid'] = 'The teacher who closed the assessment.';
 $string['privacy:metadata:result:perspective'] = 'Whether it is a teacher assessment or a self-assessment.';
