@@ -2,7 +2,7 @@
 
 Proyecto libre para evaluar con una rúbrica común desde las perspectivas del estudiante, sus compañeros y el docente. Las propuestas de IA serán opcionales y revisables.
 
-**Estado a 29 de noviembre de 2026.** La rama A05 incluye una actividad alfa para Moodle de pruebas. [Pruebas](TESTING.md) · [Backlog](BACKLOG.md)
+**Estado a 29 de noviembre de 2026.** La actividad alfa incluye evaluación docente y autoevaluación para Moodle de pruebas. [Pruebas](TESTING.md) · [Backlog](BACKLOG.md)
 
 - [Auditoría de CD Rubric AI 1.1.1](docs/AUDIT.md) y [matriz de reutilización](docs/REUSE_AUDIT.md).
 - [Arquitectura y plan de implementación](ARCHITECTURE.md), [ADR y estrategia de migración](docs/adr/0001-component-and-migration.md) y [roadmap](ROADMAP.md).
@@ -18,6 +18,7 @@ En un Moodle 4.5 de pruebas, instalar el árbol del plugin en `mod/cdassessment3
 1. Como profesor editor, abrir **Editar rúbrica**, completar de uno a seis criterios con tres descriptores por criterio y publicar la primera versión.
 2. Seleccionar un estudiante, elegir un nivel por criterio y pulsar **Cerrar evaluación docente**.
 3. Consultar el historial del estudiante desde la actividad. Editar la rúbrica crea una nueva versión. El historial conserva los descriptores exactos de cada valoración.
-4. Como estudiante, abrir la actividad para ver su página inicial. La publicación al estudiante y la publicación de notas en el libro se abordan en A06 y A10.
+4. Como estudiante, guardar un borrador o enviar la autoevaluación. El envío cierra la edición y ofrece un historial propio.
+5. Como docente, abrir el historial del estudiante y pulsar **Publicar evaluación docente** para que la vea el destinatario. La integración con el libro está prevista en A10.
 
 La valoración manual guarda niveles y autoría docente dentro de la actividad. El flujo funciona sin proveedor de IA. La importación de rúbricas nativas de Tarea queda pendiente del ensayo previsto en el ADR.

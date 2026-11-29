@@ -8,10 +8,10 @@ Los once issues contienen objetivo, dependencias y criterio de aceptación. Cort
 | [A02 · #2](https://github.com/cdiazbu/moodle-cdassessment360/issues/2) | P0 | Valorar Moodle y los proyectos reutilizables | Matriz publicada en la rama de auditoría |
 | [A03 · #3](https://github.com/cdiazbu/moodle-cdassessment360/issues/3) | P0 | Revisar el componente y aprobar el plan de migración | ADR aprobado |
 | [A04 · #4](https://github.com/cdiazbu/moodle-cdassessment360/issues/4) | P0 | Ejecutar la línea base en Moodle 4.5 aislado | Línea base ejecutada en dos BD, pendiente de revisión |
-| [A05 · #5](https://github.com/cdiazbu/moodle-cdassessment360/issues/5) | P0 | Rúbrica versionada y primera evaluación docente manual | Implementada y probada en [PR #13](https://github.com/cdiazbu/moodle-cdassessment360/pull/13) |
-| [A06 · #6](https://github.com/cdiazbu/moodle-cdassessment360/issues/6) | P1 | Autoevaluación y publicación de resultados | Pendiente de A05 |
+| [A05 · #5](https://github.com/cdiazbu/moodle-cdassessment360/issues/5) | P0 | Rúbrica versionada y primera evaluación docente manual | Integrada tras pruebas en [PR #13](https://github.com/cdiazbu/moodle-cdassessment360/pull/13) |
+| [A06 · #6](https://github.com/cdiazbu/moodle-cdassessment360/issues/6) | P1 | Autoevaluación y publicación de resultados | Implementación en validación |
 | [A07 · #7](https://github.com/cdiazbu/moodle-cdassessment360/issues/7) | P1 | Coevaluación, grupos y moderación | Pendiente de A05–A06 |
-| [A08 · #8](https://github.com/cdiazbu/moodle-cdassessment360/issues/8) | P1 | Propuestas de IA con evidencia y revisión docente | Pendiente de A05 |
+| [A08 · #8](https://github.com/cdiazbu/moodle-cdassessment360/issues/8) | P1 | Propuestas de IA con evidencia y revisión docente | Pendiente de implementación |
 | [A09 · #9](https://github.com/cdiazbu/moodle-cdassessment360/issues/9) | P1 | Comparar perspectivas y explicar discrepancias | Pendiente de las perspectivas humanas |
 | [A10 · #10](https://github.com/cdiazbu/moodle-cdassessment360/issues/10) | P1 | Reevaluación, calificaciones y ciclo de vida de datos | Pendiente de los flujos evaluativos |
 | [A11 · #11](https://github.com/cdiazbu/moodle-cdassessment360/issues/11) | P0 antes de release | Verificar la candidata en instalaciones limpias y migradas | Pendiente de implementación |
