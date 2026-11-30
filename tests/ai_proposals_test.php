@@ -94,7 +94,10 @@ final class ai_proposals_test extends \advanced_testcase {
         self::assertSame($id, $service->propose($rubric, $key));
         self::assertSame(1, $calls);
         $original = $service->history()[$id]->proposal;
+        $this->assert_error('aiinvalidreview', fn() => $service->review($id, 2, 'accept'));
+        $this->assert_error('aiinvalidreview', fn() => $service->review($id, 1, 'edit', 9));
         $service->review($id, 0, 'accept');
+        $this->assert_error('alreadyclosed', fn() => $service->review($id, 0, 'discard'));
         $service->review($id, 1, 'edit', 0);
         $service->review($id, 2, 'discard');
         $service->review($id, 0, 'accept');
@@ -159,6 +162,30 @@ final class ai_proposals_test extends \advanced_testcase {
             self::assertNull($row->proposal);
         }
         $this->assert_error('aiinputlimit', fn() => ai_contract::prompt([['name' => str_repeat('x', 12001)]]));
+    }
+
+    /**
+     * A fresh teacher cannot exceed the activity budget; expired reservations cease to count.
+     */
+    public function test_shared_hourly_budget(): void {
+        global $DB;
+        $this->resetAfterTest();
+        [$context, $rubric, $teacher, , $module] = $this->fixture();
+        $service = new ai_proposals($context, fn(): string => json_encode($this->response()));
+        $generator = $this->getDataGenerator();
+        $course = get_course($module->course);
+        for ($i = 0; $i < 4; $i++) {
+            $this->setAdminUser();
+            $this->setUser($generator->create_and_enrol($course, 'editingteacher'));
+            for ($n = 0; $n < 3; $n++) {
+                $service->propose($rubric, bin2hex(random_bytes(16)));
+            }
+        }
+        $this->setUser($teacher);
+        $this->assert_error('aiquota', fn() => $service->propose($rubric, bin2hex(random_bytes(16))));
+        $DB->set_field('cdassessment360_airun', 'timecreated', time() - HOURSECS - 1, ['assessmentid' => $module->id]);
+        $id = $service->propose($rubric, bin2hex(random_bytes(16)));
+        self::assertArrayHasKey($id, $service->history());
     }
 
     /**
