@@ -38,6 +38,7 @@ class restore_cdassessment360_activity_structure_step extends restore_activity_s
             new restore_path_element('cdassessment360_rubric', "$root/rubrics/rubric"),
         ];
         if ($this->get_setting_value('userinfo')) {
+            $paths[] = new restore_path_element('cdassessment360_team', "$root/rubrics/rubric/teams/team");
             $paths[] = new restore_path_element('cdassessment360_result', "$root/rubrics/rubric/results/result");
             $paths[] = new restore_path_element('cdassessment360_peer', "$root/rubrics/rubric/peerallocations/peerallocation");
             $paths[] = new restore_path_element(
@@ -46,6 +47,26 @@ class restore_cdassessment360_activity_structure_step extends restore_activity_s
             );
         }
         return $this->prepare_activity_structure($paths);
+    }
+
+    /**
+     * Restore a team assessment only when its group and evaluator can be mapped.
+     *
+     * @param array $data Original assessment
+     */
+    protected function process_cdassessment360_team($data) {
+        global $DB;
+        $team = (object)$data;
+        $oldid = $team->id;
+        unset($team->id);
+        $team->groupid = $this->get_mappingid('group', $team->groupid);
+        $team->evaluatorid = $this->get_mappingid('user', $team->evaluatorid);
+        if (!$team->groupid || !$team->evaluatorid) {
+            return;
+        }
+        $team->assessmentid = $this->get_new_parentid('cdassessment360');
+        $team->rubricid = $this->get_new_parentid('cdassessment360_rubric');
+        $this->set_mapping('cdassessment360_team', $oldid, $DB->insert_record('cdassessment360_team', $team), true);
     }
 
     /**
@@ -139,5 +160,8 @@ class restore_cdassessment360_activity_structure_step extends restore_activity_s
      */
     protected function after_execute() {
         $this->add_related_files('mod_cdassessment360', 'intro', null);
+        if ($this->get_setting_value('userinfo')) {
+            $this->add_related_files('mod_cdassessment360', 'evidence', 'cdassessment360_team');
+        }
     }
 }

@@ -114,3 +114,43 @@ Feature: Close a teacher assessment against a versioned rubric
     And I should see "Supported" in the ".peer-received" "css_element"
     And I should not see "Alex Student"
     And I should not see "Partial"
+
+  Scenario: Direct downloads enforce publication and team membership without exposing the original file metadata
+    Given the following "groups" exist:
+      | name | course | idnumber |
+      | Blue | assess | blue |
+      | Gold | assess | gold |
+    And the following "group members" exist:
+      | user | group |
+      | learner | blue |
+      | peer | gold |
+    And I am on the "Oral presentation" "cdassessment360 activity" page logged in as "instructor"
+    When I click on "summary" "css_element"
+    And I set the following fields to these values:
+      | names[0] | Design |
+      | levels0[0] | Unclear |
+      | levels0[1] | Partial |
+      | levels0[2] | Clear |
+    And I press "Publish rubric version"
+    And I follow "Team products"
+    And I set the field "Group" to "Blue"
+    And I set the field "Design" to "Clear"
+    And I upload "mod/cdassessment360/tests/fixtures/Reviewer-Synthetic.txt" file to "Reviewed evidence (.txt)" filemanager
+    And I set the field "I have checked the text and removed names and other identifying details." to "1"
+    And I press "Assess team product"
+    Then I should see "Clear"
+    And I remember the team evidence link
+    And the team evidence request returns "200"
+    When I am on the "Oral presentation" "cdassessment360 activity" page logged in as "learner"
+    Then the team evidence request returns "404"
+    When I am on the "Oral presentation" "cdassessment360 activity" page logged in as "instructor"
+    And I follow "Team products"
+    And I press "Publish team result"
+    When I am on the "Oral presentation" "cdassessment360 activity" page logged in as "learner"
+    And I follow "Team products"
+    Then I should see "Team result published"
+    And the team evidence request returns "200"
+    When I am on the "Oral presentation" "cdassessment360 activity" page logged in as "peer"
+    And I follow "Team products"
+    Then I should see "There are no team products to display."
+    And the team evidence request returns "404"

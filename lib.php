@@ -87,6 +87,7 @@ function cdassessment360_delete_instance($id): bool {
                 ['id' => $id],
             );
             $DB->delete_records('cdassessment360_peer', ['assessmentid' => $id]);
+            $DB->delete_records('cdassessment360_team', ['assessmentid' => $id]);
             $DB->delete_records('cdassessment360_result', ['assessmentid' => $id]);
             $DB->delete_records('cdassessment360_rubric', ['assessmentid' => $id]);
             $DB->delete_records('cdassessment360', ['id' => $id]);
@@ -98,4 +99,32 @@ function cdassessment360_delete_instance($id): bool {
     } finally {
         $lock->release();
     }
+}
+
+/**
+ * Serve the reviewed text file only after checking the current user's team access.
+ *
+ * @param stdClass $course Course
+ * @param stdClass $cm Module
+ * @param context $context Module context
+ * @param string $filearea Requested area
+ * @param array $args Path components
+ * @param bool $forcedownload Requested download mode
+ * @param array $options Additional file options
+ * @return bool False when access is denied
+ */
+function cdassessment360_pluginfile($course, $cm, $context, $filearea, $args, $forcedownload, array $options = []) {
+    if (
+        $context->contextlevel != CONTEXT_MODULE || $filearea !== 'evidence'
+        || count($args) !== 2 || !ctype_digit((string)$args[0]) || $args[1] !== 'evidence.txt'
+    ) {
+        return false;
+    }
+    require_login($course, true, $cm);
+    $file = (new \mod_cdassessment360\team_products($context))->file((int)$args[0]);
+    if (!$file) {
+        return false;
+    }
+    \core\session\manager::write_close();
+    send_stored_file($file, 0, 0, true, ['cacheability' => 'private'] + $options);
 }

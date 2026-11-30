@@ -15,3 +15,5 @@
 - Coevaluación individual por criterio, con devolución motivada, reenvío que conserva el original, exclusión y publicación con identidad reservada al ámbito docente.
 
 A07 incorpora la contribución individual al equipo como objeto de coevaluación. La actualización conserva las asignaciones anteriores como trabajo individual.
+
+A07 añade valoración docente del producto colectivo por grupo y versión, publicación explícita y descarga de evidencia revisada con acceso por grupo.
