@@ -34,6 +34,36 @@ class behat_mod_cdassessment360 extends behat_base {
     private string $evidenceurl;
 
     /**
+     * Seed one reviewable run through the production service with a deterministic offline response.
+     *
+     * @Given a fictional AI proposal exists in :activity for :username
+     * @param string $activity Activity name
+     * @param string $username Fixture teacher
+     */
+    public function create_ai_fixture(string $activity, string $username): void {
+        global $DB, $USER;
+        $module = $DB->get_record('cdassessment360', ['name' => $activity], '*', MUST_EXIST);
+        $cm = get_coursemodule_from_instance('cdassessment360', $module->id);
+        $context = context_module::instance($cm->id);
+        $original = $USER;
+        \core\session\manager::set_user(core_user::get_user_by_username($username));
+        try {
+            $version = (new \mod_cdassessment360\manual_assessment($context))->publish(
+                0,
+                ['Measurement'],
+                [['Missing', 'Partial', 'Supported']],
+            );
+            $provider = static fn(): string => json_encode([[
+                'criterion' => 0, 'level' => 2, 'ref' => 'E1', 'quote' => '120 grams',
+                'reason' => 'A measurement was recorded.', 'limitation' => 'Only two trials.',
+            ]]);
+            (new \mod_cdassessment360\ai_proposals($context, $provider))->propose($version, bin2hex(random_bytes(16)));
+        } finally {
+            \core\session\manager::set_user($original);
+        }
+    }
+
+    /**
      * Remember the actual URL presented by Moodle.
      *
      * @Given I remember the team evidence link

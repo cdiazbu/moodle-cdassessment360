@@ -1,0 +1,194 @@
+<?php
+// This file is part of Moodle - https://moodle.org/
+//
+// Moodle is free software: you can redistribute it and/or modify
+// it under the terms of the GNU General Public License as published by
+// the Free Software Foundation, either version 3 of the License, or
+// (at your option) any later version.
+//
+// Moodle is distributed in the hope that it will be useful,
+// but WITHOUT ANY WARRANTY; without even the implied warranty of
+// MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+// GNU General Public License for more details.
+//
+// You should have received a copy of the GNU General Public License
+// along with Moodle.  If not, see <https://www.gnu.org/licenses/>.
+
+/**
+ * Tests for evidence validation, opt-in and independent teacher decisions.
+ *
+ * @package    mod_cdassessment360
+ * @copyright  2026 CD Assessment 360 AI contributors
+ * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
+ */
+
+namespace mod_cdassessment360;
+
+use context_module;
+use core_privacy\local\request\approved_contextlist;
+use mod_cdassessment360\privacy\provider;
+use moodle_exception;
+
+/**
+ * Test AI with a deterministic provider and fictional observations.
+ *
+ * @covers \mod_cdassessment360\ai_proposals
+ * @covers \mod_cdassessment360\ai_contract
+ */
+final class ai_proposals_test extends \advanced_testcase {
+    /**
+     * Create an isolated activity with an enabled site, two teacher accounts and a three-criterion rubric.
+     *
+     * @return array
+     */
+    private function fixture(): array {
+        $generator = $this->getDataGenerator();
+        $course = $generator->create_course();
+        $teacher = $generator->create_and_enrol($course, 'editingteacher');
+        $other = $generator->create_and_enrol($course, 'editingteacher');
+        $module = $generator->create_module('cdassessment360', ['course' => $course->id, 'enableai' => 1]);
+        $context = context_module::instance($module->cmid);
+        $this->setUser($teacher);
+        set_config('enableai', 1, 'mod_cdassessment360');
+        $rubric = (new manual_assessment($context))->publish(
+            0,
+            ['Measurement', 'Comparison', 'Participation'],
+            array_fill(0, 3, ['Missing', 'Partial', 'Supported']),
+        );
+        return [$context, $rubric, $teacher, $other, $module];
+    }
+
+    /**
+     * Complete valid response including a criterion that the observations cannot establish.
+     *
+     * @return array
+     */
+    private function response(): array {
+        $items = [];
+        foreach (['E1', 'E2', null] as $i => $ref) {
+            $items[] = [
+                'criterion' => $i, 'level' => $ref ? 2 : null, 'ref' => $ref,
+                'quote' => $ref ? ai_contract::EVIDENCE[$ref] : null,
+                'reason' => $ref ? 'The trial was measured.' : 'No individual was observed.',
+                'limitation' => 'Only two trials.',
+            ];
+        }
+        return $items;
+    }
+
+    /**
+     * Replaying the same form does not spend quota; review decisions never alter AI or manual results.
+     */
+    public function test_review_ownership_and_erasure(): void {
+        global $DB;
+        $this->resetAfterTest();
+        [$context, $rubric, $teacher, $other] = $this->fixture();
+        $calls = 0;
+        $service = new ai_proposals($context, function ($ctx, $userid, $prompt) use (&$calls): string {
+            $calls++;
+            self::assertStringContainsString(ai_contract::EVIDENCE['E1'], $prompt);
+            return json_encode($this->response());
+        });
+        $key = bin2hex(random_bytes(16));
+        $id = $service->propose($rubric, $key);
+        self::assertSame($id, $service->propose($rubric, $key));
+        self::assertSame(1, $calls);
+        $original = $service->history()[$id]->proposal;
+        $service->review($id, 0, 'accept');
+        $service->review($id, 1, 'edit', 0);
+        $service->review($id, 2, 'discard');
+        $service->review($id, 0, 'accept');
+        $row = $service->history()[$id];
+        self::assertSame($original, $row->proposal);
+        self::assertSame([2, 0, null], array_column(json_decode($row->decisions, true), 'level'));
+        self::assertSame(0, $DB->count_records('cdassessment360_result'));
+        $next = $service->propose($rubric, bin2hex(random_bytes(16)));
+        self::assertNotSame($id, $next);
+        self::assertNull($service->history()[$next]->decisions);
+        $this->setUser($other);
+        self::assertSame([], $service->history());
+        try {
+            $service->review($id, 0, 'discard');
+            self::fail('Another teacher reviewed a private run.');
+        } catch (\dml_missing_record_exception $e) {
+            self::assertSame('invalidrecord', $e->errorcode);
+        }
+        $list = new approved_contextlist($teacher, 'mod_cdassessment360', [$context->id]);
+        provider::export_user_data($list);
+        $writer = \core_privacy\local\request\writer::with_context($context);
+        $data = $writer->get_data([get_string('aiproposals', 'mod_cdassessment360'), (string)$id]);
+        self::assertSame($original, $data->proposal);
+        provider::delete_data_for_user($list);
+        self::assertSame(0, $DB->count_records('cdassessment360_airun'));
+    }
+
+    /**
+     * Both switches prevent calls; provider errors and invalid evidence count against the same hourly quota.
+     */
+    public function test_switches_failure_and_limits(): void {
+        global $DB;
+        $this->resetAfterTest();
+        [$context, $rubric, , , $module] = $this->fixture();
+        $calls = 0;
+        $service = new ai_proposals($context, function () use (&$calls): string {
+            $calls++;
+            if ($calls === 1) {
+                throw new \RuntimeException('Private provider error');
+            }
+            $rows = $this->response();
+            if ($calls === 2) {
+                $rows[0]['ref'] = 'another-file';
+            } else {
+                $rows[0]['quote'] = 'a made-up measurement';
+            }
+            return json_encode($rows);
+        });
+        foreach ([[0, 1], [1, 0]] as [$site, $activity]) {
+            set_config('enableai', $site, 'mod_cdassessment360');
+            $DB->set_field('cdassessment360', 'enableai', $activity, ['id' => $module->id]);
+            $this->assert_error('aidisabled', fn() => $service->propose($rubric, bin2hex(random_bytes(16))));
+        }
+        self::assertSame(0, $calls);
+        self::assertSame(0, $DB->count_records('cdassessment360_airun'));
+        $DB->set_field('cdassessment360', 'enableai', 1, ['id' => $module->id]);
+        foreach (['aiprovidererror', 'aiinvalidresponse', 'aiinvalidresponse', 'aiquota'] as $error) {
+            $this->assert_error($error, fn() => $service->propose($rubric, bin2hex(random_bytes(16))));
+        }
+        self::assertSame(3, $calls);
+        foreach ($service->history() as $row) {
+            self::assertNull($row->proposal);
+        }
+        $this->assert_error('aiinputlimit', fn() => ai_contract::prompt([['name' => str_repeat('x', 12001)]]));
+    }
+
+    /**
+     * Incomplete criteria, wrong levels and evidence attached to an abstention invalidate the whole run.
+     */
+    public function test_contract_requires_complete_criteria(): void {
+        $rows = $this->response();
+        $criteria = array_fill(0, 3, ['levels' => ['a', 'b', 'c']]);
+        foreach ([
+            array_slice($rows, 0, 2),
+            [array_replace($rows[0], ['level' => 7]), $rows[1], $rows[2]],
+            [$rows[0], $rows[0], $rows[2]],
+            [$rows[0], $rows[1], array_replace($rows[2], ['ref' => 'E1'])],
+        ] as $invalid) {
+            $this->assert_error('aiinvalidresponse', fn() => ai_contract::decode(json_encode($invalid), $criteria));
+        }
+    }
+
+    /**
+     * Verify the exact plugin error.
+     *
+     * @param string $code Expected error
+     * @param callable $operation Operation
+     */
+    private function assert_error(string $code, callable $operation): void {
+        try {
+            $operation();
+            self::fail('Expected ' . $code);
+        } catch (moodle_exception $e) {
+            self::assertSame($code, $e->errorcode);
+        }
+    }
+}

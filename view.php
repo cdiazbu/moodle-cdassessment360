@@ -206,6 +206,8 @@ echo $OUTPUT->render_from_template('mod_cdassessment360/manual', [
     'rubricid' => $rubric->id ?? 0,
     'version' => $rubric ? get_string('versionlabel', 'mod_cdassessment360', $rubric->revision) : '',
     'canedit' => $canedit,
+    'aiurl' => $canevaluate && $activity->enableai && get_config('mod_cdassessment360', 'enableai')
+        ? (new moodle_url('/mod/cdassessment360/ai.php', ['id' => $cm->id]))->out(false) : '',
     'teamurl' => ($canevaluate || $canself) ? $teamurl->out(false) : '',
     'peerurl' => ($canevaluate || $canself) ? $peerurl->out(false) : '',
     'canevaluate' => $canevaluate,

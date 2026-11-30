@@ -17,3 +17,5 @@
 A07 incorpora la contribución individual al equipo como objeto de coevaluación. La actualización conserva las asignaciones anteriores como trabajo individual.
 
 A07 añade valoración docente del producto colectivo por grupo y versión, publicación explícita y descarga de evidencia revisada con acceso por grupo.
+
+A07 quedó integrado en develop. A08 incorpora propuestas de IA opcionales sobre un caso ficticio, límites por hora, citas verificadas y revisión docente por criterio.

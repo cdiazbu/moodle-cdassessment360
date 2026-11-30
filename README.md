@@ -34,3 +34,9 @@ En **Objeto de la coevaluación**, elige **Contribución individual al equipo** 
 En **Productos colectivos**, el docente elige el grupo y un nivel por criterio, adjunta un extracto del producto en texto plano UTF-8 (hasta 64 KiB) y confirma que ha retirado los datos identificativos. **Valorar producto colectivo** conserva esa versión para el equipo. **Publicar resultado del equipo** habilita el resultado y la descarga para sus integrantes actuales. Una nueva versión de la rúbrica permite una nueva valoración.
 
 El archivo se descarga como `evidence.txt`. Su contenido lo revisa el docente: el módulo descarta el nombre y los metadatos originales, pero una firma escrita en el texto seguiría siendo legible. Al cambiar de grupo se pierde el acceso en Moodle al historial anterior y se adquiere el del nuevo equipo. Los archivos ya descargados permanecen en el dispositivo.
+
+## Propuestas de IA en el sitio de pruebas
+
+Activa **Habilitar propuestas de IA con material ficticio** en los ajustes del módulo y en la actividad. Publica una rúbrica ficticia y, como docente, abre **Propuestas de IA**. Comprueba los descriptores y las dos observaciones del ensayo de un puente de papel antes de solicitar una propuesta. Moodle necesita un proveedor de generación de texto habilitado y la aceptación de su política de IA por el docente.
+
+Cada criterio muestra el nivel sugerido o la abstención, la justificación, una limitación y, cuando hay nivel, una cita literal con su referencia. El docente puede aceptar, elegir otro nivel o descartar. Una decisión cerrada permanece junto a la propuesta original en el historial privado. La generación y la revisión funcionan independientemente de las valoraciones humanas y del libro de calificaciones.

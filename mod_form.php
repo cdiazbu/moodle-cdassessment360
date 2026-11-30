@@ -39,6 +39,10 @@ class mod_cdassessment360_mod_form extends moodleform_mod {
         $form->setType('name', PARAM_TEXT);
         $form->addRule('name', null, 'required', null, 'client');
         $this->standard_intro_elements();
+        if (get_config('mod_cdassessment360', 'enableai')) {
+            $form->addElement('advcheckbox', 'enableai', get_string('aienable', 'mod_cdassessment360'));
+            $form->setDefault('enableai', 0);
+        }
         $this->standard_coursemodule_elements();
         $this->add_action_buttons();
     }
