@@ -175,7 +175,7 @@ final class ai_proposals_test extends \advanced_testcase {
         \core\di::set(\core_ai\manager::class, $manager);
         $service = new ai_proposals($context);
         $this->assert_error('aiunavailable', fn() => $service->propose($rubric, bin2hex(random_bytes(16))));
-        set_config('enabled', 1, 'aiprovider_openai');
+        \core\plugininfo\aiprovider::enable_plugin('openai', 1);
         set_config('apikey', 'fixture-only', 'aiprovider_openai');
         $this->assert_error('aipolicy', fn() => $service->propose($rubric, bin2hex(random_bytes(16))));
         \core_ai\manager::user_policy_accepted($teacher->id, $context->id);
@@ -190,12 +190,13 @@ final class ai_proposals_test extends \advanced_testcase {
     public function test_contract_requires_complete_criteria(): void {
         $rows = $this->response();
         $criteria = array_fill(0, 3, ['levels' => ['a', 'b', 'c']]);
-        foreach ([
+        $invalidresponses = [
             array_slice($rows, 0, 2),
             [array_replace($rows[0], ['level' => 7]), $rows[1], $rows[2]],
             [$rows[0], $rows[0], $rows[2]],
             [$rows[0], $rows[1], array_replace($rows[2], ['ref' => 'E1'])],
-        ] as $invalid) {
+        ];
+        foreach ($invalidresponses as $invalid) {
             $this->assert_error('aiinvalidresponse', fn() => ai_contract::decode(json_encode($invalid), $criteria));
         }
     }
