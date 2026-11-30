@@ -517,6 +517,40 @@ final class manual_assessment_test extends advanced_testcase {
     }
 
     /**
+     * Evidence checks apply to a restricted teacher, other activities and suspended enrolments.
+     */
+    public function test_team_file_scope_and_enrolment(): void {
+        global $DB;
+        $this->resetAfterTest();
+        [$course, $teacher, $student, $context, $manual] = $this->scenario(SEPARATEGROUPS);
+        $generator = $this->getDataGenerator();
+        $team = $generator->create_group(['courseid' => $course->id]);
+        $other = $generator->create_group(['courseid' => $course->id]);
+        groups_add_member($team->id, $student->id);
+        $this->setUser($teacher);
+        $version = $manual->publish(0, ['Design'], [['Unclear', 'Partial', 'Clear']]);
+        $service = new team_products($context);
+        $id = $service->assess($version, (int)$team->id, [2], 'Prototype');
+        $service->publish($id);
+
+        $this->setAdminUser();
+        $othercm = $generator->create_module('cdassessment360', ['course' => $course->id]);
+        $elsewhere = new team_products(context_module::instance($othercm->cmid));
+        self::assertFalse($elsewhere->file($id));
+        $role = $DB->get_field('role', 'id', ['shortname' => 'editingteacher'], MUST_EXIST);
+        assign_capability('moodle/site:accessallgroups', CAP_PROHIBIT, $role, $context->id, true);
+        groups_add_member($other->id, $teacher->id);
+        $this->setUser($teacher);
+        self::assertFalse($service->file($id));
+        self::assertArrayNotHasKey($team->id, $service->groups());
+        $this->setAdminUser();
+        $enrolment = $DB->get_record('enrol', ['enrol' => 'manual', 'courseid' => $course->id], '*', MUST_EXIST);
+        enrol_get_plugin('manual')->update_user_enrol($enrolment, $student->id, ENROL_USER_SUSPENDED);
+        $this->setUser($student);
+        self::assertFalse($service->file($id));
+    }
+
+    /**
      * Prepare one activity with standard teacher and student roles.
      *
      * @param int $groupmode Forced course group mode
