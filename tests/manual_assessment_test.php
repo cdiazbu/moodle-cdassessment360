@@ -279,6 +279,41 @@ final class manual_assessment_test extends advanced_testcase {
     }
 
     /**
+     * Contribution reviews require shared membership even when ordinary reviews allow any peer.
+     */
+    public function test_cooperative_contribution(): void {
+        $this->resetAfterTest();
+        [$course, $teacher, $student, $context, $manual] = $this->scenario(NOGROUPS);
+        $generator = $this->getDataGenerator();
+        $recipient = $generator->create_user();
+        $generator->enrol_user($recipient->id, $course->id, 'student');
+        $team = $generator->create_group(['courseid' => $course->id]);
+        groups_add_member($team->id, $student->id);
+        groups_add_member($team->id, $recipient->id);
+        $this->setUser($teacher);
+        $version = $manual->publish(0, ['Collaboration'], [['Limited', 'Regular', 'Consistent']]);
+        $service = new peer_allocations($context);
+        $ordinary = $service->assign($version, (int)$student->id, (int)$recipient->id);
+        $teamreview = $service->assign($version, (int)$student->id, (int)$recipient->id, true);
+        self::assertNotSame($ordinary, $teamreview);
+        self::assertSame($teamreview, $service->assign($version, (int)$student->id, (int)$recipient->id, true));
+        $reviews = new peer_reviews($context);
+        $this->setUser($student);
+        $reviews->submit($teamreview, 0, [2]);
+        $this->setUser($teacher);
+        $reviews->moderate($teamreview, 1, peer_reviews::PUBLISHED, 0);
+        $this->setUser($recipient);
+        self::assertTrue($reviews->received()[0]['contribution']);
+        groups_remove_member($team->id, $recipient->id);
+        $this->setUser($student);
+        self::assertSame([$ordinary], array_keys($service->reviewer_allocations()));
+        $this->setUser($teacher);
+        $this->expectException(moodle_exception::class);
+        $this->expectExceptionMessage(get_string('invalidpeerpair', 'mod_cdassessment360'));
+        $service->assign($version, (int)$student->id, (int)$recipient->id, true);
+    }
+
+    /**
      * A return and resubmission preserve the original result and publish only the final revision.
      */
     public function test_peer_moderation_preserves_history(): void {
@@ -312,7 +347,7 @@ final class manual_assessment_test extends advanced_testcase {
         self::assertSame('[1]', $DB->get_field('cdassessment360_peerevent', 'selections', ['id' => $first]));
         $this->setUser($recipient);
         self::assertSame([
-            ['revision' => 1, 'items' => [['name' => 'Argument', 'descriptor' => 'Supported']]],
+            ['revision' => 1, 'contribution' => false, 'items' => [['name' => 'Argument', 'descriptor' => 'Supported']]],
         ], $reviews->received());
         $this->expectException(moodle_exception::class);
         $this->expectExceptionMessage(get_string('invalidpeerreview', 'mod_cdassessment360'));
@@ -363,11 +398,14 @@ final class manual_assessment_test extends advanced_testcase {
         $generator = $this->getDataGenerator();
         $recipient = $generator->create_user();
         $generator->enrol_user($recipient->id, $course->id, 'student');
+        $team = $generator->create_group(['courseid' => $course->id]);
+        groups_add_member($team->id, $student->id);
+        groups_add_member($team->id, $recipient->id);
         $allocations = new peer_allocations($context);
         $reviews = new peer_reviews($context);
         $this->setUser($teacher);
         $version = $manual->publish(0, ['Argument'], [['Missing', 'Partial', 'Supported']]);
-        $peer = $allocations->assign($version, (int)$student->id, (int)$recipient->id);
+        $peer = $allocations->assign($version, (int)$student->id, (int)$recipient->id, true);
         $this->setUser($student);
         $reviews->submit($peer, 0, [2]);
         $this->setUser($teacher);
@@ -404,6 +442,7 @@ final class manual_assessment_test extends advanced_testcase {
 
         $newid = $DB->get_field('cdassessment360', 'id', ['course' => $destination->id], MUST_EXIST);
         $restored = $DB->get_record('cdassessment360_peer', ['assessmentid' => $newid], '*', MUST_EXIST);
+        self::assertSame(1, (int)$restored->contribution);
         self::assertNotEquals($peer, $restored->id);
         self::assertEquals($recipient->id, $restored->subjectid);
         $events = array_values($DB->get_records('cdassessment360_peerevent', ['peerid' => $restored->id], 'revision ASC'));

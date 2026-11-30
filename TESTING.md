@@ -91,3 +91,5 @@ La suite verifica la invisibilidad antes de publicar, la devolución motivada, e
 La primera ejecución en MariaDB detectó un alias de columna incorrecto en la subconsulta de borrado. Se corrigió para la interfaz DML común y se repitió la matriz. [Ejecución inicial](https://github.com/cdiazbu/moodle-cdassessment360/actions/runs/46285834327)
 
 Quedan pendientes el trabajo cooperativo, la autorización de archivos y el ensayo de restauración de esos futuros tipos de datos. La vista del destinatario oculta nombres, fechas e identificadores, pero en grupos pequeños el alumnado podría deducir quién evaluó por el contexto.
+
+La suite de A07 comprueba que una pareja puede tener ambas asignaciones, que la valoración intragrupal requiere pertenencia compartida y que una restauración conserva el tipo de valoración. Behat recorre el envío, la devolución y la publicación de una contribución.

@@ -13,3 +13,5 @@
 - Primera entrega de A07 con asignaciones manuales de pares por versión. Se comprueban matrícula, ámbito docente y grupo compartido. La lista del estudiante muestra solo a quién debe evaluar.
 
 - Coevaluación individual por criterio, con devolución motivada, reenvío que conserva el original, exclusión y publicación con identidad reservada al ámbito docente.
+
+A07 incorpora la contribución individual al equipo como objeto de coevaluación. La actualización conserva las asignaciones anteriores como trabajo individual.
