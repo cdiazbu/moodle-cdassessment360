@@ -53,8 +53,15 @@ Feature: Close a teacher assessment against a versioned rubric
     Then I should see "Published teacher assessment"
     And I should see "Self-assessment submitted"
 
-  Scenario: A manual allocation is visible to the assigned reviewer
-    Given I am on the "Oral presentation" "cdassessment360 activity" page logged in as "instructor"
+  Scenario: Team members review an individual contribution and receive an anonymous published result
+    Given the following "groups" exist:
+      | name | course | idnumber |
+      | Team A | assess | team-a |
+    And the following "group members" exist:
+      | user | group |
+      | learner | team-a |
+      | peer | team-a |
+    And I am on the "Oral presentation" "cdassessment360 activity" page logged in as "instructor"
     When I click on "summary" "css_element"
     And I set the following fields to these values:
       | names[0] | Argument |
@@ -65,6 +72,7 @@ Feature: Close a teacher assessment against a versioned rubric
     And I follow "Peer allocations"
     And I set the field "Student reviewing" to "Alex Student"
     And I set the field "Student assessed" to "Bea Student"
+    And I set the field "Peer assessment focus" to "Individual contribution to the team"
     And I press "Assign peer review"
     Then I should see "Peer review assigned."
     When I am on the "Oral presentation" "cdassessment360 activity" page logged in as "learner"
@@ -102,6 +110,7 @@ Feature: Close a teacher assessment against a versioned rubric
     Then I should see "Peer assessment published"
     When I am on the "Oral presentation" "cdassessment360 activity" page logged in as "peer"
     And I follow "Peer allocations"
-    Then I should see "Supported" in the ".peer-received" "css_element"
+    Then I should see "Individual contribution to the team" in the ".peer-received" "css_element"
+    And I should see "Supported" in the ".peer-received" "css_element"
     And I should not see "Alex Student"
     And I should not see "Partial"

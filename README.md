@@ -26,3 +26,5 @@ La valoración manual guarda niveles y autoría docente dentro de la actividad. 
 ## Coevaluación individual
 
 Publicar una rúbrica y abrir **Asignaciones de coevaluación**. Como docente, elegir un revisor y un destinatario. El revisor abre su asignación y envía un nivel por criterio. En **Detalles de coevaluación**, el docente puede publicar, devolver con motivo o excluir. El destinatario consulta solo las coevaluaciones publicadas. El historial docente conserva los envíos y las decisiones.
+
+En **Objeto de la coevaluación**, elige **Contribución individual al equipo** para valorar cómo ha participado un compañero. Ambos deben compartir un grupo del agrupamiento de la actividad. La misma pareja puede valorar también el trabajo individual con un envío y una decisión docente independientes.

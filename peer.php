@@ -54,6 +54,7 @@ if (data_submitted()) {
                 required_param('rubricid', PARAM_INT),
                 required_param('reviewer', PARAM_INT),
                 required_param('recipient', PARAM_INT),
+                optional_param('contribution', false, PARAM_BOOL),
             );
             redirect($url, get_string('peerassigned', 'mod_cdassessment360'));
         }
@@ -88,6 +89,9 @@ $PAGE->set_title(get_string('peerallocations', 'mod_cdassessment360'));
 $PAGE->set_heading(format_string($course->fullname));
 $rubric = $manual->current_rubric();
 
+$focuslabel = static fn(bool $contribution): string =>
+    get_string($contribution ? 'peercontribution' : 'peerindividual', 'mod_cdassessment360');
+$reviewfocus = '';
 $students = [];
 $allocations = [];
 $recipients = [];
@@ -96,8 +100,13 @@ if ($teacher && $rubric) {
         $students[$user->id] = ['id' => $user->id, 'name' => fullname($user)];
     }
     foreach ($service->teaching_allocations() as $allocation) {
+        $focus = $focuslabel((bool)$allocation->contribution);
+        if ((int)$allocation->id === $reviewid) {
+            $reviewfocus = $focus;
+        }
         if (isset($students[$allocation->evaluatorid], $students[$allocation->subjectid])) {
             $allocations[] = [
+                'focus' => $focus,
                 'reviewer' => $students[$allocation->evaluatorid]['name'],
                 'recipient' => $students[$allocation->subjectid]['name'],
                 'reviewurl' => (new moodle_url($url, ['review' => $allocation->id]))->out(false),
@@ -106,9 +115,14 @@ if ($teacher && $rubric) {
     }
 } else if ($rubric) {
     foreach ($service->reviewer_allocations() as $allocation) {
+        $focus = $focuslabel((bool)$allocation->contribution);
+        if ((int)$allocation->id === $reviewid) {
+            $reviewfocus = $focus;
+        }
         $user = \core_user::get_user($allocation->subjectid, '*', MUST_EXIST);
         $recipients[] = [
             'name' => fullname($user),
+            'focus' => $focus,
             'reviewurl' => (new moodle_url($url, ['review' => $allocation->id]))->out(false),
         ];
     }
@@ -157,6 +171,7 @@ if (!$teacher) {
         $received[] = [
             'label' => get_string('versionlabel', 'mod_cdassessment360', $result['revision']),
             'items' => $result['items'],
+            'focus' => $focuslabel($result['contribution']),
         ];
     }
 }
@@ -178,6 +193,7 @@ echo $OUTPUT->render_from_template('mod_cdassessment360/peer_allocations', [
     'reviewid' => $reviewid,
     'revision' => $latest->revision ?? 0,
     'showreview' => (bool)$reviewid,
+    'reviewfocus' => $reviewfocus,
     'timeline' => $timeline,
     'showform' => (bool)$formcriteria,
     'formcriteria' => $formcriteria,

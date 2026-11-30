@@ -39,6 +39,13 @@
             {{#students}}<option value="{{id}}">{{name}}</option>{{/students}}
         </select>
     </div>
+    <div class="mb-3">
+        <label for="peer-focus">{{#str}} peerfocus, mod_cdassessment360 {{/str}}</label>
+        <select class="form-select custom-select" name="contribution" id="peer-focus">
+            <option value="0">{{#str}} peerindividual, mod_cdassessment360 {{/str}}</option>
+            <option value="1">{{#str}} peercontribution, mod_cdassessment360 {{/str}}</option>
+        </select>
+    </div>
     <button class="btn btn-primary" type="submit">{{#str}} assignpeer, mod_cdassessment360 {{/str}}</button>
 </form>
 {{/canassign}}
@@ -48,13 +55,14 @@
         <tr>
             <th scope="col">{{#str}} peerreviewer, mod_cdassessment360 {{/str}}</th>
             <th scope="col">{{#str}} peerrecipient, mod_cdassessment360 {{/str}}</th>
+            <th scope="col">{{#str}} peerfocus, mod_cdassessment360 {{/str}}</th>
             <th scope="col">{{#str}} peerreviewdetail, mod_cdassessment360 {{/str}}</th>
         </tr>
     </thead>
     <tbody>
         {{#allocations}}
         <tr>
-            <td>{{reviewer}}</td><td>{{recipient}}</td>
+            <td>{{reviewer}}</td><td>{{recipient}}</td><td>{{focus}}</td>
             <td><a href="{{reviewurl}}">{{#str}} peerreviewdetail, mod_cdassessment360 {{/str}}</a></td>
         </tr>
         {{/allocations}}
@@ -65,7 +73,7 @@
 {{^teacher}}
     {{#hasrecipients}}
     <ul class="peer-recipients">
-        {{#recipients}}<li><a href="{{reviewurl}}">{{name}}</a></li>{{/recipients}}
+        {{#recipients}}<li><a href="{{reviewurl}}">{{name}}</a> · {{focus}}</li>{{/recipients}}
     </ul>
     {{/hasrecipients}}
     {{^hasrecipients}}<p>{{#str}} nopeerallocations, mod_cdassessment360 {{/str}}</p>{{/hasrecipients}}
@@ -73,6 +81,7 @@
 {{#showreview}}
 <section aria-label="{{#str}} peerreviewdetail, mod_cdassessment360 {{/str}}" class="mb-4">
     <h3>{{#str}} peerreviewdetail, mod_cdassessment360 {{/str}}</h3>
+    <p>{{reviewfocus}}</p>
     {{#showform}}
     <form method="post" action="{{url}}">
         <input type="hidden" name="sesskey" value="{{sesskey}}">
@@ -120,7 +129,7 @@
 <section class="peer-received">
     <h3>{{#str}} peerreceived, mod_cdassessment360 {{/str}}</h3>
     {{#received}}
-    <h4>{{label}}</h4>
+    <h4>{{label}} · {{focus}}</h4>
     <dl>
         {{#items}}<dt>{{name}}</dt><dd>{{descriptor}}</dd>{{/items}}
     </dl>

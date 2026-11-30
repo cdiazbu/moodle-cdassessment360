@@ -59,6 +59,7 @@ final class provider implements
         ], 'privacy:metadata:result')->add_database_table('cdassessment360_peer', [
             'subjectid' => 'privacy:metadata:result:subjectid',
             'evaluatorid' => 'privacy:metadata:result:evaluatorid',
+            'contribution' => 'privacy:metadata:peer:contribution',
             'timecreated' => 'privacy:metadata:peer:timecreated',
         ], 'privacy:metadata:peer')->add_database_table('cdassessment360_peerevent', [
             'actorid' => 'privacy:metadata:peerevent:actorid',
@@ -172,7 +173,7 @@ final class provider implements
                 );
             }
             $allocations = $DB->get_records_sql(
-                "SELECT p.id, p.subjectid, p.evaluatorid, p.timecreated, r.revision
+                "SELECT p.id, p.subjectid, p.evaluatorid, p.timecreated, p.contribution, r.revision
                    FROM {cdassessment360_peer} p
                    JOIN {cdassessment360_rubric} r ON r.id = p.rubricid AND r.assessmentid = p.assessmentid
                   WHERE p.assessmentid = :id AND (p.subjectid = :subject OR p.evaluatorid = :evaluator)
@@ -185,6 +186,7 @@ final class provider implements
                     [get_string('peerallocations', 'mod_cdassessment360'), (string)(++$number)],
                     (object)[
                         'version' => $allocation->revision,
+                        'contribution' => (bool)$allocation->contribution,
                         'recipient' => (int)$allocation->subjectid === (int)$userid,
                         'reviewer' => (int)$allocation->evaluatorid === (int)$userid,
                         'assigned' => \core_privacy\local\request\transform::datetime($allocation->timecreated),
@@ -206,7 +208,7 @@ final class provider implements
         global $DB;
         $events = $DB->get_records_sql(
             'SELECT e.id, e.state, e.reason, e.selections, e.actorid, e.timecreated,
-                    r.revision AS rubricversion, r.definition
+                    p.contribution, r.revision AS rubricversion, r.definition
                FROM {cdassessment360_peerevent} e
                JOIN {cdassessment360_peer} p ON p.id = e.peerid
                JOIN {cdassessment360_rubric} r ON r.id = p.rubricid AND r.assessmentid = p.assessmentid
@@ -232,6 +234,7 @@ final class provider implements
                 [get_string('peerreviewdetail', 'mod_cdassessment360'), (string)(++$number)],
                 (object)[
                     'version' => $event->rubricversion,
+                    'contribution' => (bool)$event->contribution,
                     'state' => $event->state,
                     'reason' => $event->reason,
                     'own_action' => $ownaction,

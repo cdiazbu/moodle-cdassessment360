@@ -53,9 +53,10 @@ final class peer_allocations {
      * @param int $rubricid Version shown in the form
      * @param int $reviewerid Reviewing student
      * @param int $subjectid Assessed student
+     * @param bool $contribution Assess an individual contribution within a shared group
      * @return int Allocation ID
      */
-    public function assign(int $rubricid, int $reviewerid, int $subjectid): int {
+    public function assign(int $rubricid, int $reviewerid, int $subjectid, bool $contribution = false): int {
         global $DB;
         require_capability('mod/cdassessment360:evaluate', $this->context);
         $cm = $this->course_module();
@@ -72,13 +73,13 @@ final class peer_allocations {
             $students = $this->manual->subjects();
             if (
                 $reviewerid === $subjectid || !isset($students[$reviewerid], $students[$subjectid])
-                || !$this->in_same_group($cm, $reviewerid, $subjectid)
+                || !$this->in_same_group($cm, $reviewerid, $subjectid, $contribution)
             ) {
                 throw new moodle_exception('invalidpeerpair', 'mod_cdassessment360');
             }
             $key = [
                 'assessmentid' => $cm->instance, 'rubricid' => $rubricid,
-                'evaluatorid' => $reviewerid, 'subjectid' => $subjectid,
+                'evaluatorid' => $reviewerid, 'subjectid' => $subjectid, 'contribution' => (int)$contribution,
             ];
             $existing = $DB->get_record('cdassessment360_peer', $key, 'id');
             if ($existing) {
@@ -108,7 +109,7 @@ final class peer_allocations {
         ], 'id ASC');
         return array_filter($records, fn($record) =>
             isset($students[$record->evaluatorid], $students[$record->subjectid])
-            && $this->in_same_group($cm, (int)$record->evaluatorid, (int)$record->subjectid));
+            && $this->in_same_group($cm, (int)$record->evaluatorid, (int)$record->subjectid, (bool)$record->contribution));
     }
 
     /**
@@ -145,7 +146,7 @@ final class peer_allocations {
         ], 'id ASC');
         return array_filter($records, fn($record) =>
             is_enrolled($this->context, (int)$record->subjectid, 'mod/cdassessment360:besubject', true)
-            && $this->in_same_group($cm, (int)$USER->id, (int)$record->subjectid));
+            && $this->in_same_group($cm, (int)$USER->id, (int)$record->subjectid, (bool)$record->contribution));
     }
 
     /**
@@ -154,10 +155,11 @@ final class peer_allocations {
      * @param \cm_info $cm Activity
      * @param int $reviewerid Reviewer ID
      * @param int $subjectid Recipient ID
+     * @param bool $contribution Whether group membership is required in every group mode
      * @return bool
      */
-    private function in_same_group(\cm_info $cm, int $reviewerid, int $subjectid): bool {
-        if (groups_get_activity_groupmode($cm) != SEPARATEGROUPS) {
+    private function in_same_group(\cm_info $cm, int $reviewerid, int $subjectid, bool $contribution): bool {
+        if (!$contribution && groups_get_activity_groupmode($cm) != SEPARATEGROUPS) {
             return true;
         }
         $reviewergroups = groups_get_all_groups($cm->course, $reviewerid, $cm->groupingid, 'g.id', false, true);

@@ -14,3 +14,5 @@ A05 usa las interfaces de actividades, capacidades, grupos, formularios, Privacy
 A07 reutiliza los grupos, agrupamientos y capacidades nativos de Moodle. Se tomó como referencia la asignación revisor–envío de Taller en `mod/workshop/locallib.php` y el cierre y la visibilidad de `mod_threesixo` descritos en [la matriz](REUSE_AUDIT.md). La asignación propia vincula revisor, destinatario y versión. La funcionalidad usa el modelo de participación de 360 y evita una dependencia de las tablas de Taller o de WebPA.
 
 La moderación de A07 sigue el patrón de cierre y publicación evaluado en 360° feedback y los escenarios de visibilidad de Peer Work. Usa la validación de niveles de A05, las asignaciones de A07 y las APIs de bloqueo, privacidad y backup de Moodle. Los eventos y las transiciones pertenecen al módulo. [Candidatos y commits](REUSE_AUDIT.md)
+
+La contribución individual reutiliza la comprobación de grupos y agrupamientos de Moodle 4.5 ya valorada en la matriz. Se aplica también cuando la actividad permite coevaluaciones ordinarias entre grupos. El tipo de valoración se conserva en la copia de seguridad.

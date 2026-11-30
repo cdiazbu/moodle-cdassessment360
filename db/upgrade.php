@@ -89,5 +89,22 @@ function xmldb_cdassessment360_upgrade($oldversion): bool {
         }
         upgrade_mod_savepoint(true, 2026112903, 'cdassessment360');
     }
+    if ($oldversion < 2026113000) {
+        $table = new xmldb_table('cdassessment360_peer');
+        $field = new xmldb_field('contribution', XMLDB_TYPE_INTEGER, '1', null, XMLDB_NOTNULL, null, '0', 'subjectid');
+        if (!$manager->field_exists($table, $field)) {
+            $manager->add_field($table, $field);
+        }
+        $columns = ['rubricid', 'evaluatorid', 'subjectid'];
+        $newindex = new xmldb_index('rubric_pair_kind', XMLDB_INDEX_UNIQUE, [...$columns, 'contribution']);
+        if (!$manager->index_exists($table, $newindex)) {
+            $manager->add_index($table, $newindex);
+        }
+        $oldindex = new xmldb_index('rubric_pair', XMLDB_INDEX_UNIQUE, $columns);
+        if ($manager->index_exists($table, $oldindex)) {
+            $manager->drop_index($table, $oldindex);
+        }
+        upgrade_mod_savepoint(true, 2026113000, 'cdassessment360');
+    }
     return true;
 }

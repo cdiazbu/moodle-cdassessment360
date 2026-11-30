@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="UTF-8" ?>
-<XMLDB PATH="mod/cdassessment360/db" VERSION="20261129" COMMENT="XMLDB file for CD Assessment 360 AI"
+<XMLDB PATH="mod/cdassessment360/db" VERSION="20261130" COMMENT="XMLDB file for CD Assessment 360 AI"
     xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
     xsi:noNamespaceSchemaLocation="../../../lib/xmldb/xmldb.xsd">
   <TABLES>
@@ -65,6 +65,7 @@
         <FIELD NAME="rubricid" TYPE="int" LENGTH="10" NOTNULL="true" SEQUENCE="false"/>
         <FIELD NAME="evaluatorid" TYPE="int" LENGTH="10" NOTNULL="true" SEQUENCE="false"/>
         <FIELD NAME="subjectid" TYPE="int" LENGTH="10" NOTNULL="true" SEQUENCE="false"/>
+        <FIELD NAME="contribution" TYPE="int" LENGTH="1" NOTNULL="true" DEFAULT="0" SEQUENCE="false"/>
         <FIELD NAME="timecreated" TYPE="int" LENGTH="10" NOTNULL="true" SEQUENCE="false"/>
       </FIELDS>
       <KEYS>
@@ -75,7 +76,7 @@
         <KEY NAME="subjectid" TYPE="foreign" FIELDS="subjectid" REFTABLE="user" REFFIELDS="id"/>
       </KEYS>
       <INDEXES>
-        <INDEX NAME="rubric_pair" UNIQUE="true" FIELDS="rubricid, evaluatorid, subjectid"/>
+        <INDEX NAME="rubric_pair_kind" UNIQUE="true" FIELDS="rubricid, evaluatorid, subjectid, contribution"/>
       </INDEXES>
     </TABLE>
     <TABLE NAME="cdassessment360_peerevent" COMMENT="Append-only peer submissions and moderation decisions">
