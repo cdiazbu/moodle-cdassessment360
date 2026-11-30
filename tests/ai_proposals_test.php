@@ -162,6 +162,29 @@ final class ai_proposals_test extends \advanced_testcase {
     }
 
     /**
+     * Exercise the production adapter, native action logging and policy gate with the provider transport simulated.
+     */
+    public function test_native_manager_without_network(): void {
+        global $DB;
+        $this->resetAfterTest();
+        [$context, $rubric, $teacher] = $this->fixture();
+        $manager = $this->getMockBuilder(\core_ai\manager::class)->onlyMethods(['call_action_provider'])->getMock();
+        $response = new \core_ai\aiactions\responses\response_generate_text(true);
+        $response->set_response_data(['generatedcontent' => json_encode($this->response())]);
+        $manager->expects(self::once())->method('call_action_provider')->willReturn($response);
+        \core\di::set(\core_ai\manager::class, $manager);
+        $service = new ai_proposals($context);
+        $this->assert_error('aiunavailable', fn() => $service->propose($rubric, bin2hex(random_bytes(16))));
+        set_config('enabled', 1, 'aiprovider_openai');
+        set_config('apikey', 'fixture-only', 'aiprovider_openai');
+        $this->assert_error('aipolicy', fn() => $service->propose($rubric, bin2hex(random_bytes(16))));
+        \core_ai\manager::user_policy_accepted($teacher->id, $context->id);
+        $id = $service->propose($rubric, bin2hex(random_bytes(16)));
+        self::assertSame('ready', $service->history()[$id]->status);
+        self::assertTrue($DB->record_exists('ai_action_register', ['contextid' => $context->id, 'userid' => $teacher->id]));
+    }
+
+    /**
      * Incomplete criteria, wrong levels and evidence attached to an abstention invalidate the whole run.
      */
     public function test_contract_requires_complete_criteria(): void {
