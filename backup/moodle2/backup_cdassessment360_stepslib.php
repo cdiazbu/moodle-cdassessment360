@@ -41,7 +41,9 @@ class backup_cdassessment360_activity_structure_step extends backup_activity_str
             'subjectid', 'evaluatorid', 'selections', 'perspective', 'state', 'editrevision', 'timecreated',
         ]);
         $allocations = new backup_nested_element('peerallocations');
-        $allocation = new backup_nested_element('peerallocation', ['id'], ['subjectid', 'evaluatorid', 'contribution', 'timecreated']);
+        $allocation = new backup_nested_element('peerallocation', ['id'], [
+            'subjectid', 'evaluatorid', 'contribution', 'timecreated',
+        ]);
         $events = new backup_nested_element('events');
         $event = new backup_nested_element('event', ['id'], [
             'actorid', 'revision', 'state', 'selections', 'reason', 'timecreated',

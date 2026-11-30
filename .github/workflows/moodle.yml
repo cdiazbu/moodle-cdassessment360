@@ -80,7 +80,7 @@ jobs:
       - name: Behat in Chrome
         if: ${{ !cancelled() && steps.install.outcome == 'success' && matrix.db == 'pgsql' }}
         run: ci/bin/moodle-plugin-ci behat --profile chrome
-      - name: Upgrade a site with an existing A05 assessment
+      - name: Upgrade existing A05 results and A07 peer allocations
         if: ${{ !cancelled() && steps.install.outcome == 'success' }}
         run: |
           # The normal site database is separate from the PHPUnit and Behat prefixes.
@@ -113,6 +113,23 @@ jobs:
           ]);
           PHP
           mv moodle/mod/cdassessment360 "$staging/previous"
+          moderation=6c1924f57684d7440feffd0efa5af08308aa2f3e
+          git -C plugin fetch --depth=1 origin "$moderation"
+          mkdir moodle/mod/cdassessment360
+          git -C plugin archive "$moderation" -- backup classes db lang templates lib.php mod_form.php version.php view.php peer.php |
+            tar -x -C moodle/mod/cdassessment360
+          php moodle/admin/cli/upgrade.php --non-interactive
+          php <<'PHP'
+          <?php
+          define('CLI_SCRIPT', true);
+          require 'moodle/config.php';
+          $result = $DB->get_record('cdassessment360_result', [], '*', MUST_EXIST);
+          $DB->insert_record('cdassessment360_peer', (object)[
+              'assessmentid' => $result->assessmentid, 'rubricid' => $result->rubricid,
+              'evaluatorid' => get_admin()->id, 'subjectid' => $CFG->siteguest, 'timecreated' => time(),
+          ]);
+          PHP
+          mv moodle/mod/cdassessment360 "$staging/moderation"
           mv "$staging/current" moodle/mod/cdassessment360
           php moodle/admin/cli/upgrade.php --non-interactive
           php <<'PHP'
@@ -123,6 +140,13 @@ jobs:
           if ((int)$row->perspective !== 0 || (int)$row->state !== 1 || $row->selections !== '[2]') {
               throw new RuntimeException('The A05 result changed or became publicly visible.');
           }
+          $peer = $DB->get_record('cdassessment360_peer', [], '*', MUST_EXIST);
+          if ((int)$peer->contribution !== 0 || $peer->rubricid != $row->rubricid) {
+              throw new RuntimeException('Existing peer assignment changed during the upgrade.');
+          }
+          unset($peer->id);
+          $peer->contribution = 1;
+          $DB->insert_record('cdassessment360_peer', $peer);
           unset($row->id);
           $row->perspective = 1;
           $row->state = 0;
