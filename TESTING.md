@@ -92,4 +92,8 @@ La primera ejecución en MariaDB detectó un alias de columna incorrecto en la s
 
 Quedan pendientes el trabajo cooperativo, la autorización de archivos y el ensayo de restauración de esos futuros tipos de datos. La vista del destinatario oculta nombres, fechas e identificadores, pero en grupos pequeños el alumnado podría deducir quién evaluó por el contexto.
 
+## A07 · Contribución individual al equipo · 30 de noviembre de 2026
+
 La suite de A07 comprueba que una pareja puede tener ambas asignaciones, que la valoración intragrupal requiere pertenencia compartida y que una restauración conserva el tipo de valoración. Behat recorre el envío, la devolución y la publicación de una contribución.
+
+El commit `9d776d6` pasó PHP lint, PHPCS sin avisos, PHPDoc, Mustache y PHPUnit en PostgreSQL y MariaDB (14 pruebas, 76 aserciones por motor). Chrome completó 2 escenarios y 88 pasos en PostgreSQL. En ambos motores, la actualización por CLI conservó una evaluación docente de A05 y una asignación ordinaria de A07, y permitió añadir una contribución para la misma pareja. [Registro de GitHub Actions](https://github.com/cdiazbu/moodle-cdassessment360/actions/runs/46464383221)
