@@ -195,6 +195,7 @@ foreach ($results as $result) {
     ];
 }
 
+$teamurl = new moodle_url('/mod/cdassessment360/team.php', ['id' => $cm->id]);
 $peerurl = new moodle_url('/mod/cdassessment360/peer.php', ['id' => $cm->id]);
 echo $OUTPUT->header();
 echo $OUTPUT->render_from_template('mod_cdassessment360/manual', [
@@ -205,6 +206,7 @@ echo $OUTPUT->render_from_template('mod_cdassessment360/manual', [
     'rubricid' => $rubric->id ?? 0,
     'version' => $rubric ? get_string('versionlabel', 'mod_cdassessment360', $rubric->revision) : '',
     'canedit' => $canedit,
+    'teamurl' => ($canevaluate || $canself) ? $teamurl->out(false) : '',
     'peerurl' => ($canevaluate || $canself) ? $peerurl->out(false) : '',
     'canevaluate' => $canevaluate,
     'rows' => $rows,

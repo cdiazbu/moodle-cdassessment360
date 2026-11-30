@@ -67,7 +67,12 @@ final class provider implements
             'selections' => 'privacy:metadata:result:selections',
             'reason' => 'privacy:metadata:peerevent:reason',
             'timecreated' => 'privacy:metadata:peerevent:timecreated',
-        ], 'privacy:metadata:peerevent');
+        ], 'privacy:metadata:peerevent')->add_database_table('cdassessment360_team', [
+            'groupid' => 'privacy:metadata:team:groupid',
+            'evaluatorid' => 'privacy:metadata:result:evaluatorid',
+            'selections' => 'privacy:metadata:result:selections',
+            'published' => 'privacy:metadata:result:state',
+        ], 'privacy:metadata:team')->link_subsystem('core_files', 'privacy:metadata:team');
     }
 
     /**
@@ -99,6 +104,14 @@ final class provider implements
               WHERE c.contextlevel = :level AND e.actorid = :actor",
             ['component' => 'cdassessment360', 'level' => CONTEXT_MODULE, 'actor' => $userid],
         );
+        $list->add_from_sql(
+            "SELECT c.id FROM {context} c
+               JOIN {course_modules} cm ON cm.id = c.instanceid
+               JOIN {modules} m ON m.id = cm.module AND m.name = :component
+               JOIN {cdassessment360_team} t ON t.assessmentid = cm.instance
+              WHERE c.contextlevel = :level AND t.evaluatorid = :actor",
+            ['component' => 'cdassessment360', 'level' => CONTEXT_MODULE, 'actor' => $userid],
+        );
         return $list;
     }
 
@@ -121,6 +134,11 @@ final class provider implements
                 );
             }
         }
+        $userlist->add_from_sql(
+            'evaluatorid',
+            'SELECT evaluatorid FROM {cdassessment360_team} WHERE assessmentid = :id',
+            ['id' => $instance],
+        );
         $userlist->add_from_sql(
             'actorid',
             "SELECT e.actorid
@@ -193,6 +211,14 @@ final class provider implements
                     ],
                 );
             }
+            $teams = $DB->get_records('cdassessment360_team', ['assessmentid' => $id, 'evaluatorid' => $userid]);
+            foreach ($teams as $team) {
+                $path = [get_string('teamproducts', 'mod_cdassessment360'), (string)$team->id];
+                writer::with_context($context)->export_data($path, (object)[
+                    'groupid' => $team->groupid, 'rubricid' => $team->rubricid,
+                    'selections' => json_decode($team->selections), 'published' => (bool)$team->published,
+                ])->export_area_files($path, 'mod_cdassessment360', 'evidence', $team->id);
+            }
             self::export_peer_events($context, $id, (int)$userid);
         }
     }
@@ -257,7 +283,9 @@ final class provider implements
         global $DB;
         $id = self::instance_id($context);
         if ($id) {
-            self::write($id, function () use ($DB, $id): void {
+            self::write($id, function () use ($DB, $id, $context): void {
+                get_file_storage()->delete_area_files($context->id, 'mod_cdassessment360', 'evidence');
+                $DB->delete_records('cdassessment360_team', ['assessmentid' => $id]);
                 $DB->delete_records_subquery(
                     'cdassessment360_peerevent',
                     'peerid',
@@ -308,7 +336,14 @@ final class provider implements
         [$evaluatorsql, $evaluators] = $DB->get_in_or_equal($ids, SQL_PARAMS_NAMED, 'e');
         $params = ['id' => $id] + $subjects + $evaluators;
         [$actorsql, $actors] = $DB->get_in_or_equal($ids, SQL_PARAMS_NAMED, 'a');
-        self::write($id, function () use ($DB, $id, $subjectsql, $evaluatorsql, $params, $actorsql, $actors): void {
+        self::write($id, function () use ($DB, $context, $id, $subjectsql, $evaluatorsql, $params, $actorsql, $actors): void {
+            $scope = "assessmentid = :id AND evaluatorid $actorsql";
+            $teamparams = ['id' => $id] + $actors;
+            $teams = $DB->get_records_select('cdassessment360_team', $scope, $teamparams, '', 'id');
+            foreach ($teams as $team) {
+                get_file_storage()->delete_area_files($context->id, 'mod_cdassessment360', 'evidence', $team->id);
+            }
+            $DB->delete_records_select('cdassessment360_team', $scope, $teamparams);
             $DB->delete_records_subquery(
                 'cdassessment360_peerevent',
                 'peerid',

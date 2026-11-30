@@ -35,6 +35,7 @@ use moodle_exception;
  *
  * @covers \mod_cdassessment360\manual_assessment
  * @covers \mod_cdassessment360\peer_allocations
+ * @covers \mod_cdassessment360\team_products
  * @covers \mod_cdassessment360\peer_reviews
  * @covers \mod_cdassessment360\privacy\provider
  */
@@ -413,6 +414,9 @@ final class manual_assessment_test extends advanced_testcase {
         $list = new approved_contextlist($teacher, 'mod_cdassessment360', [$context->id]);
         provider::delete_data_for_user($list);
 
+        $service = new team_products($context);
+        $product = $service->assess($version, (int)$team->id, [1], 'Collective prototype');
+        $service->publish($product);
         $this->setAdminUser();
         $CFG->keeptempdirectoriesonbackup = true;
         $backup = new \backup_controller(
@@ -441,6 +445,14 @@ final class manual_assessment_test extends advanced_testcase {
         $restore->destroy();
 
         $newid = $DB->get_field('cdassessment360', 'id', ['course' => $destination->id], MUST_EXIST);
+        $newteam = $DB->get_record('cdassessment360_team', ['assessmentid' => $newid], '*', MUST_EXIST);
+        self::assertNotEquals($team->id, $newteam->groupid);
+        self::assertSame('[1]', $newteam->selections);
+        self::assertEquals(1, $newteam->published);
+        $newcm = get_coursemodule_from_instance('cdassessment360', $newid);
+        $newcontext = context_module::instance($newcm->id);
+        $restoredfile = (new team_products($newcontext))->file((int)$newteam->id);
+        self::assertSame('Collective prototype', $restoredfile->get_content());
         $restored = $DB->get_record('cdassessment360_peer', ['assessmentid' => $newid], '*', MUST_EXIST);
         self::assertSame(1, (int)$restored->contribution);
         self::assertNotEquals($peer, $restored->id);
@@ -451,6 +463,91 @@ final class manual_assessment_test extends advanced_testcase {
         self::assertEquals($student->id, $events[0]->actorid);
         self::assertSame(peer_reviews::PUBLISHED, (int)$events[1]->state);
         self::assertNull($events[1]->actorid);
+    }
+
+    /**
+     * A team product and its neutral evidence follow the same publication and membership rules.
+     */
+    public function test_team_product_access_and_privacy(): void {
+        global $DB;
+        $this->resetAfterTest();
+        [$course, $teacher, $student, $context, $manual] = $this->scenario(SEPARATEGROUPS);
+        $generator = $this->getDataGenerator();
+        $team = $generator->create_group(['courseid' => $course->id]);
+        $other = $generator->create_group(['courseid' => $course->id]);
+        $outsider = $generator->create_user();
+        $generator->enrol_user($outsider->id, $course->id, 'student');
+        groups_add_member($team->id, $student->id);
+        groups_add_member($other->id, $outsider->id);
+        $this->setUser($teacher);
+        $version = $manual->publish(0, ['Design'], [['Unclear', 'Partial', 'Clear']]);
+        $manual->close($version, (int)$student->id, [0]);
+        $service = new team_products($context);
+        $id = $service->assess($version, (int)$team->id, [2], "Prototype\r\ncomplete");
+        self::assertSame($id, $service->assess($version, (int)$team->id, [2], "Prototype\ncomplete"));
+        $file = $service->file($id);
+        self::assertSame('evidence.txt', $file->get_filename());
+        self::assertEmpty($file->get_author());
+        self::assertEmpty($file->get_source());
+        self::assertEmpty($file->get_userid());
+        $this->setUser($student);
+        self::assertFalse($service->file($id));
+        $this->setUser($teacher);
+        $service->publish($id);
+        $this->setUser($student);
+        self::assertSame("Prototype\ncomplete", $service->file($id)->get_content());
+        $this->setUser($outsider);
+        self::assertFalse($service->file($id));
+        $this->setAdminUser();
+        groups_remove_member($team->id, $student->id);
+        groups_add_member($team->id, $outsider->id);
+        $this->setUser($student);
+        self::assertFalse($service->file($id));
+        $this->setUser($outsider);
+        self::assertArrayHasKey($id, $service->visible());
+        $list = new approved_contextlist($teacher, 'mod_cdassessment360', [$context->id]);
+        provider::export_user_data($list);
+        $path = [get_string('teamproducts', 'mod_cdassessment360'), (string)$id];
+        $files = \core_privacy\local\request\writer::with_context($context)->get_files($path);
+        self::assertSame("Prototype\ncomplete", $files['evidence.txt']->get_content());
+        provider::delete_data_for_user($list);
+        self::assertFalse($DB->record_exists('cdassessment360_team', ['id' => $id]));
+        $storage = get_file_storage();
+        self::assertFalse($storage->file_exists($context->id, 'mod_cdassessment360', 'evidence', $id, '/', 'evidence.txt'));
+    }
+
+    /**
+     * Evidence checks apply to a restricted teacher, other activities and suspended enrolments.
+     */
+    public function test_team_file_scope_and_enrolment(): void {
+        global $DB;
+        $this->resetAfterTest();
+        [$course, $teacher, $student, $context, $manual] = $this->scenario(SEPARATEGROUPS);
+        $generator = $this->getDataGenerator();
+        $team = $generator->create_group(['courseid' => $course->id]);
+        $other = $generator->create_group(['courseid' => $course->id]);
+        groups_add_member($team->id, $student->id);
+        $this->setUser($teacher);
+        $version = $manual->publish(0, ['Design'], [['Unclear', 'Partial', 'Clear']]);
+        $service = new team_products($context);
+        $id = $service->assess($version, (int)$team->id, [2], 'Prototype');
+        $service->publish($id);
+
+        $this->setAdminUser();
+        $othercm = $generator->create_module('cdassessment360', ['course' => $course->id]);
+        $elsewhere = new team_products(context_module::instance($othercm->cmid));
+        self::assertFalse($elsewhere->file($id));
+        $role = $DB->get_field('role', 'id', ['shortname' => 'editingteacher'], MUST_EXIST);
+        assign_capability('moodle/site:accessallgroups', CAP_PROHIBIT, $role, $context->id, true);
+        groups_add_member($other->id, $teacher->id);
+        $this->setUser($teacher);
+        self::assertFalse($service->file($id));
+        self::assertArrayNotHasKey($team->id, $service->groups());
+        $this->setAdminUser();
+        $enrolment = $DB->get_record('enrol', ['enrol' => 'manual', 'courseid' => $course->id], '*', MUST_EXIST);
+        enrol_get_plugin('manual')->update_user_enrol($enrolment, $student->id, ENROL_USER_SUSPENDED);
+        $this->setUser($student);
+        self::assertFalse($service->file($id));
     }
 
     /**

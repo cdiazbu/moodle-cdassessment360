@@ -97,3 +97,9 @@ Quedan pendientes el trabajo cooperativo, la autorización de archivos y el ensa
 La suite de A07 comprueba que una pareja puede tener ambas asignaciones, que la valoración intragrupal requiere pertenencia compartida y que una restauración conserva el tipo de valoración. Behat recorre el envío, la devolución y la publicación de una contribución.
 
 El commit `9d776d6` pasó PHP lint, PHPCS sin avisos, PHPDoc, Mustache y PHPUnit en PostgreSQL y MariaDB (14 pruebas, 76 aserciones por motor). Chrome completó 2 escenarios y 88 pasos en PostgreSQL. En ambos motores, la actualización por CLI conservó una evaluación docente de A05 y una asignación ordinaria de A07, y permitió añadir una contribución para la misma pareja. [Registro de GitHub Actions](https://github.com/cdiazbu/moodle-cdassessment360/actions/runs/46464383221)
+
+## A07 · Producto colectivo y evidencia
+
+PHPUnit comprueba la coexistencia con una valoración individual, los cambios de grupo, el archivo canónico, la exportación y el borrado por privacidad, y la restauración en otro curso con remapeo de grupo. Behat usa dos grupos ficticios y solicita la misma URL de Moodle con las sesiones del docente, de un integrante y de un alumno externo. Comprueba el estado HTTP, el nombre de descarga y los bytes publicados.
+
+En el commit `a1dcf8c`, Moodle 4.5 y PHP 8.3 pasaron 16 pruebas PHPUnit y 97 aserciones por motor (PostgreSQL y MariaDB). Chrome completó 3 escenarios y 120 pasos. El mismo enlace devolvió HTTP 200 al docente y al integrante tras la publicación, y HTTP 404 al integrante antes de publicar y al otro equipo tras publicar. También pasaron sintaxis, PHPCS, PHPDoc, Mustache y actualización por CLI. La primera ejecución detectó que faltaba la etiqueta de carga de archivo en el escenario de Behat y una anotación en PHP. [Ejecución verificada](https://github.com/cdiazbu/moodle-cdassessment360/actions/runs/46485366331)

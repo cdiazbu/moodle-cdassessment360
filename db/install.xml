@@ -99,5 +99,26 @@
         <INDEX NAME="peer_revision" UNIQUE="true" FIELDS="peerid, revision"/>
       </INDEXES>
     </TABLE>
+    <TABLE NAME="cdassessment360_team" COMMENT="Collective product assessed against a rubric version">
+      <FIELDS>
+        <FIELD NAME="id" TYPE="int" LENGTH="10" NOTNULL="true" SEQUENCE="true"/>
+        <FIELD NAME="assessmentid" TYPE="int" LENGTH="10" NOTNULL="true" SEQUENCE="false"/>
+        <FIELD NAME="rubricid" TYPE="int" LENGTH="10" NOTNULL="true" SEQUENCE="false"/>
+        <FIELD NAME="groupid" TYPE="int" LENGTH="10" NOTNULL="true" SEQUENCE="false"/>
+        <FIELD NAME="evaluatorid" TYPE="int" LENGTH="10" NOTNULL="true" SEQUENCE="false"/>
+        <FIELD NAME="selections" TYPE="text" NOTNULL="true" SEQUENCE="false"/>
+        <FIELD NAME="published" TYPE="int" LENGTH="1" NOTNULL="true" DEFAULT="0" SEQUENCE="false"/>
+      </FIELDS>
+      <KEYS>
+        <KEY NAME="primary" TYPE="primary" FIELDS="id"/>
+        <KEY NAME="assessmentid" TYPE="foreign" FIELDS="assessmentid" REFTABLE="cdassessment360" REFFIELDS="id"/>
+        <KEY NAME="rubricid" TYPE="foreign" FIELDS="rubricid" REFTABLE="cdassessment360_rubric" REFFIELDS="id"/>
+        <KEY NAME="groupid" TYPE="foreign" FIELDS="groupid" REFTABLE="groups" REFFIELDS="id"/>
+        <KEY NAME="evaluatorid" TYPE="foreign" FIELDS="evaluatorid" REFTABLE="user" REFFIELDS="id"/>
+      </KEYS>
+      <INDEXES>
+        <INDEX NAME="rubric_group" UNIQUE="true" FIELDS="rubricid, groupid"/>
+      </INDEXES>
+    </TABLE>
   </TABLES>
 </XMLDB>

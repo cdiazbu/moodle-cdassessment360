@@ -40,6 +40,10 @@ class backup_cdassessment360_activity_structure_step extends backup_activity_str
         $result = new backup_nested_element('result', ['id'], [
             'subjectid', 'evaluatorid', 'selections', 'perspective', 'state', 'editrevision', 'timecreated',
         ]);
+        $teams = new backup_nested_element('teams');
+        $team = new backup_nested_element('team', ['id'], ['groupid', 'evaluatorid', 'selections', 'published']);
+        $rubric->add_child($teams);
+        $teams->add_child($team);
         $allocations = new backup_nested_element('peerallocations');
         $allocation = new backup_nested_element('peerallocation', ['id'], [
             'subjectid', 'evaluatorid', 'contribution', 'timecreated',
@@ -59,6 +63,10 @@ class backup_cdassessment360_activity_structure_step extends backup_activity_str
         $activity->set_source_table('cdassessment360', ['id' => backup::VAR_ACTIVITYID]);
         $rubric->set_source_table('cdassessment360_rubric', ['assessmentid' => backup::VAR_PARENTID]);
         if ($this->get_setting_value('userinfo')) {
+            $team->set_source_table('cdassessment360_team', ['rubricid' => backup::VAR_PARENTID]);
+            $team->annotate_ids('group', 'groupid');
+            $team->annotate_ids('user', 'evaluatorid');
+            $team->annotate_files('mod_cdassessment360', 'evidence', 'id');
             $result->set_source_table('cdassessment360_result', ['rubricid' => backup::VAR_PARENTID]);
             $result->annotate_ids('user', 'subjectid');
             $result->annotate_ids('user', 'evaluatorid');

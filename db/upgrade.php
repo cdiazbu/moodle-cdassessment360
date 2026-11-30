@@ -106,5 +106,25 @@ function xmldb_cdassessment360_upgrade($oldversion): bool {
         }
         upgrade_mod_savepoint(true, 2026113000, 'cdassessment360');
     }
+    if ($oldversion < 2026113001) {
+        $table = new xmldb_table('cdassessment360_team');
+        $table->add_field('id', XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL, XMLDB_SEQUENCE);
+        $table->add_field('assessmentid', XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL);
+        $table->add_field('rubricid', XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL);
+        $table->add_field('groupid', XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL);
+        $table->add_field('evaluatorid', XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL);
+        $table->add_field('selections', XMLDB_TYPE_TEXT, null, null, XMLDB_NOTNULL);
+        $table->add_field('published', XMLDB_TYPE_INTEGER, '1', null, XMLDB_NOTNULL, null, '0');
+        $table->add_key('primary', XMLDB_KEY_PRIMARY, ['id']);
+        $table->add_key('assessmentid', XMLDB_KEY_FOREIGN, ['assessmentid'], 'cdassessment360', ['id']);
+        $table->add_key('rubricid', XMLDB_KEY_FOREIGN, ['rubricid'], 'cdassessment360_rubric', ['id']);
+        $table->add_key('groupid', XMLDB_KEY_FOREIGN, ['groupid'], 'groups', ['id']);
+        $table->add_key('evaluatorid', XMLDB_KEY_FOREIGN, ['evaluatorid'], 'user', ['id']);
+        $table->add_index('rubric_group', XMLDB_INDEX_UNIQUE, ['rubricid', 'groupid']);
+        if (!$manager->table_exists($table)) {
+            $manager->create_table($table);
+        }
+        upgrade_mod_savepoint(true, 2026113001, 'cdassessment360');
+    }
     return true;
 }
