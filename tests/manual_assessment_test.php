@@ -35,6 +35,7 @@ use moodle_exception;
  *
  * @covers \mod_cdassessment360\manual_assessment
  * @covers \mod_cdassessment360\peer_allocations
+ * @covers \mod_cdassessment360\peer_reviews
  * @covers \mod_cdassessment360\privacy\provider
  */
 final class manual_assessment_test extends advanced_testcase {
@@ -275,6 +276,142 @@ final class manual_assessment_test extends advanced_testcase {
         $this->expectException(moodle_exception::class);
         $this->expectExceptionMessage(get_string('invalidpeerpair', 'mod_cdassessment360'));
         $service->assign($version, (int)$student->id, (int)$recipient->id);
+    }
+
+    /**
+     * A return and resubmission preserve the original result and publish only the final revision.
+     */
+    public function test_peer_moderation_preserves_history(): void {
+        global $DB;
+        $this->resetAfterTest();
+        [$course, $teacher, $student, $context, $manual] = $this->scenario();
+        $generator = $this->getDataGenerator();
+        $recipient = $generator->create_user();
+        $generator->enrol_user($recipient->id, $course->id, 'student');
+        $allocations = new peer_allocations($context);
+        $reviews = new peer_reviews($context);
+        $this->setUser($teacher);
+        $version = $manual->publish(0, ['Argument'], [['Missing', 'Partial', 'Supported']]);
+        $peer = $allocations->assign($version, (int)$student->id, (int)$recipient->id);
+        $this->setUser($student);
+        $first = $reviews->submit($peer, 0, [1]);
+        self::assertSame($first, $reviews->submit($peer, 0, [1]));
+        $this->setUser($recipient);
+        self::assertSame([], $reviews->received());
+        $this->setUser($teacher);
+        $returned = $reviews->moderate($peer, 1, peer_reviews::RETURNED, 2);
+        self::assertSame($returned, $reviews->moderate($peer, 1, peer_reviews::RETURNED, 2));
+        $this->setUser($student);
+        $events = $reviews->reviewer_history($peer);
+        self::assertSame(2, (int)$events[0]->reason);
+        self::assertFalse(property_exists($events[0], 'actorid'));
+        $reviews->submit($peer, 2, [2]);
+        $this->setUser($teacher);
+        $reviews->moderate($peer, 3, peer_reviews::PUBLISHED, 0);
+        self::assertCount(4, $reviews->teacher_history($peer));
+        self::assertSame('[1]', $DB->get_field('cdassessment360_peerevent', 'selections', ['id' => $first]));
+        $this->setUser($recipient);
+        self::assertSame([
+            ['revision' => 1, 'items' => [['name' => 'Argument', 'descriptor' => 'Supported']]],
+        ], $reviews->received());
+        $this->expectException(moodle_exception::class);
+        $this->expectExceptionMessage(get_string('invalidpeerreview', 'mod_cdassessment360'));
+        $reviews->reviewer_history($peer);
+    }
+
+    /**
+     * An excluded review never becomes visible to its recipient, and its actor can be anonymised.
+     */
+    public function test_peer_exclusion_and_privacy(): void {
+        global $DB;
+        $this->resetAfterTest();
+        [$course, $teacher, $student, $context, $manual] = $this->scenario();
+        $generator = $this->getDataGenerator();
+        $recipient = $generator->create_user();
+        $generator->enrol_user($recipient->id, $course->id, 'student');
+        $allocations = new peer_allocations($context);
+        $reviews = new peer_reviews($context);
+        $this->setUser($teacher);
+        $version = $manual->publish(0, ['Argument'], [['Missing', 'Partial', 'Supported']]);
+        $peer = $allocations->assign($version, (int)$student->id, (int)$recipient->id);
+        $this->setUser($student);
+        $first = $reviews->submit($peer, 0, [1]);
+        $this->setUser($teacher);
+        $last = $reviews->moderate($peer, 1, peer_reviews::EXCLUDED, 3);
+        self::assertSame(3, (int)$reviews->teacher_history($peer)[0]->reason);
+        $this->setUser($recipient);
+        self::assertSame([], $reviews->received());
+        $list = new approved_contextlist($teacher, 'mod_cdassessment360', [$context->id]);
+        provider::delete_data_for_user($list);
+        self::assertNull($DB->get_field('cdassessment360_peerevent', 'actorid', ['id' => $last]));
+        self::assertSame('[1]', $DB->get_field('cdassessment360_peerevent', 'selections', ['id' => $first]));
+        $list = new approved_contextlist($recipient, 'mod_cdassessment360', [$context->id]);
+        provider::delete_data_for_user($list);
+        self::assertFalse($DB->record_exists('cdassessment360_peerevent', ['peerid' => $peer]));
+        self::assertFalse($DB->record_exists('cdassessment360_peer', ['id' => $peer]));
+    }
+
+    /**
+     * Restore a peer review with its original submission and an anonymised decision.
+     */
+    public function test_peer_review_backup_with_users(): void {
+        global $CFG, $DB, $USER;
+        require_once($CFG->dirroot . '/backup/util/includes/backup_includes.php');
+        require_once($CFG->dirroot . '/backup/util/includes/restore_includes.php');
+        $this->resetAfterTest();
+        [$course, $teacher, $student, $context, $manual] = $this->scenario();
+        $generator = $this->getDataGenerator();
+        $recipient = $generator->create_user();
+        $generator->enrol_user($recipient->id, $course->id, 'student');
+        $allocations = new peer_allocations($context);
+        $reviews = new peer_reviews($context);
+        $this->setUser($teacher);
+        $version = $manual->publish(0, ['Argument'], [['Missing', 'Partial', 'Supported']]);
+        $peer = $allocations->assign($version, (int)$student->id, (int)$recipient->id);
+        $this->setUser($student);
+        $reviews->submit($peer, 0, [2]);
+        $this->setUser($teacher);
+        $reviews->moderate($peer, 1, peer_reviews::PUBLISHED, 0);
+        $list = new approved_contextlist($teacher, 'mod_cdassessment360', [$context->id]);
+        provider::delete_data_for_user($list);
+
+        $this->setAdminUser();
+        $CFG->keeptempdirectoriesonbackup = true;
+        $backup = new \backup_controller(
+            \backup::TYPE_1ACTIVITY,
+            $context->instanceid,
+            \backup::FORMAT_MOODLE,
+            \backup::INTERACTIVE_NO,
+            \backup::MODE_GENERAL,
+            $USER->id,
+        );
+        $backup->get_plan()->get_setting('users')->set_value(true);
+        $backupid = $backup->get_backupid();
+        $backup->execute_plan();
+        $backup->destroy();
+        $destination = $generator->create_course();
+        $restore = new \restore_controller(
+            $backupid,
+            $destination->id,
+            \backup::INTERACTIVE_NO,
+            \backup::MODE_GENERAL,
+            $USER->id,
+            \backup::TARGET_CURRENT_ADDING,
+        );
+        $restore->execute_precheck();
+        $restore->execute_plan();
+        $restore->destroy();
+
+        $newid = $DB->get_field('cdassessment360', 'id', ['course' => $destination->id], MUST_EXIST);
+        $restored = $DB->get_record('cdassessment360_peer', ['assessmentid' => $newid], '*', MUST_EXIST);
+        self::assertNotEquals($peer, $restored->id);
+        self::assertEquals($recipient->id, $restored->subjectid);
+        $events = array_values($DB->get_records('cdassessment360_peerevent', ['peerid' => $restored->id], 'revision ASC'));
+        self::assertCount(2, $events);
+        self::assertSame('[2]', $events[0]->selections);
+        self::assertEquals($student->id, $events[0]->actorid);
+        self::assertSame(peer_reviews::PUBLISHED, (int)$events[1]->state);
+        self::assertNull($events[1]->actorid);
     }
 
     /**

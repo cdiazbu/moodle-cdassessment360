@@ -23,6 +23,7 @@
 {{#canassign}}
 <form method="post" action="{{url}}" class="mb-4">
     <input type="hidden" name="sesskey" value="{{sesskey}}">
+    <input type="hidden" name="action" value="assign">
     <input type="hidden" name="rubricid" value="{{rubricid}}">
     <div class="mb-3">
         <label for="peer-reviewer">{{#str}} peerreviewer, mod_cdassessment360 {{/str}}</label>
@@ -47,10 +48,16 @@
         <tr>
             <th scope="col">{{#str}} peerreviewer, mod_cdassessment360 {{/str}}</th>
             <th scope="col">{{#str}} peerrecipient, mod_cdassessment360 {{/str}}</th>
+            <th scope="col">{{#str}} peerreviewdetail, mod_cdassessment360 {{/str}}</th>
         </tr>
     </thead>
     <tbody>
-        {{#allocations}}<tr><td>{{reviewer}}</td><td>{{recipient}}</td></tr>{{/allocations}}
+        {{#allocations}}
+        <tr>
+            <td>{{reviewer}}</td><td>{{recipient}}</td>
+            <td><a href="{{reviewurl}}">{{#str}} peerreviewdetail, mod_cdassessment360 {{/str}}</a></td>
+        </tr>
+        {{/allocations}}
     </tbody>
 </table>
 {{/hasallocations}}
@@ -58,8 +65,65 @@
 {{^teacher}}
     {{#hasrecipients}}
     <ul class="peer-recipients">
-        {{#recipients}}<li>{{name}}</li>{{/recipients}}
+        {{#recipients}}<li><a href="{{reviewurl}}">{{name}}</a></li>{{/recipients}}
     </ul>
     {{/hasrecipients}}
     {{^hasrecipients}}<p>{{#str}} nopeerallocations, mod_cdassessment360 {{/str}}</p>{{/hasrecipients}}
 {{/teacher}}
+{{#showreview}}
+<section aria-label="{{#str}} peerreviewdetail, mod_cdassessment360 {{/str}}" class="mb-4">
+    <h3>{{#str}} peerreviewdetail, mod_cdassessment360 {{/str}}</h3>
+    {{#showform}}
+    <form method="post" action="{{url}}">
+        <input type="hidden" name="sesskey" value="{{sesskey}}">
+        <input type="hidden" name="action" value="submit">
+        <input type="hidden" name="review" value="{{reviewid}}">
+        <input type="hidden" name="revision" value="{{revision}}">
+        {{#formcriteria}}
+        <label class="d-block mb-3">{{name}}
+            <select class="form-select custom-select" name="selection[{{index}}]" required>
+                <option value="">{{#str}} chooselevel, mod_cdassessment360 {{/str}}</option>
+                {{#options}}<option value="{{value}}">{{descriptor}}</option>{{/options}}
+            </select>
+        </label>
+        {{/formcriteria}}
+        <button class="btn btn-primary" type="submit">{{#str}} peersubmit, mod_cdassessment360 {{/str}}</button>
+    </form>
+    {{/showform}}
+    {{#timeline}}
+    <h4>{{status}}</h4>
+    {{#reason}}<p>{{reason}}</p>{{/reason}}
+    {{#when}}<p>{{actor}} {{when}}</p>{{/when}}
+    <dl>
+        {{#items}}<dt>{{name}}</dt><dd>{{descriptor}}</dd>{{/items}}
+    </dl>
+    {{/timeline}}
+    {{#showmoderation}}
+    <form method="post" action="{{url}}">
+        <input type="hidden" name="sesskey" value="{{sesskey}}">
+        <input type="hidden" name="action" value="moderate">
+        <input type="hidden" name="review" value="{{reviewid}}">
+        <input type="hidden" name="revision" value="{{revision}}">
+        <label for="peer-reason">{{#str}} peerreason, mod_cdassessment360 {{/str}}</label>
+        <select class="form-select custom-select" id="peer-reason" name="reason">
+            <option value="0">{{#str}} peerchoosereason, mod_cdassessment360 {{/str}}</option>
+            {{#reasons}}<option value="{{id}}">{{reason}}</option>{{/reasons}}
+        </select>
+        {{#moderation}}
+        <button class="btn btn-secondary mt-2" type="submit" name="decision" value="{{id}}">{{action}}</button>
+        {{/moderation}}
+    </form>
+    {{/showmoderation}}
+</section>
+{{/showreview}}
+{{#hasreceived}}
+<section class="peer-received">
+    <h3>{{#str}} peerreceived, mod_cdassessment360 {{/str}}</h3>
+    {{#received}}
+    <h4>{{label}}</h4>
+    <dl>
+        {{#items}}<dt>{{name}}</dt><dd>{{descriptor}}</dd>{{/items}}
+    </dl>
+    {{/received}}
+</section>
+{{/hasreceived}}

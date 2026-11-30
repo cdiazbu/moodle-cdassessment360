@@ -26,6 +26,7 @@ require_once(__DIR__ . '/../../config.php');
 
 use mod_cdassessment360\manual_assessment;
 use mod_cdassessment360\peer_allocations;
+use mod_cdassessment360\peer_reviews;
 
 $id = required_param('id', PARAM_INT);
 [$course, $cm] = get_course_and_cm_from_cmid($id, 'cdassessment360');
@@ -36,6 +37,8 @@ $url = new moodle_url('/mod/cdassessment360/peer.php', ['id' => $cm->id]);
 $back = new moodle_url('/mod/cdassessment360/view.php', ['id' => $cm->id]);
 $manual = new manual_assessment($context);
 $service = new peer_allocations($context);
+$reviews = new peer_reviews($context);
+$reviewid = optional_param('review', 0, PARAM_INT);
 $teacher = has_capability('mod/cdassessment360:evaluate', $context);
 if (!$teacher && !$manual->can_self_assess()) {
     throw new moodle_exception('invalidsubject', 'mod_cdassessment360');
@@ -45,12 +48,33 @@ $error = '';
 if (data_submitted()) {
     require_sesskey();
     try {
-        $service->assign(
-            required_param('rubricid', PARAM_INT),
-            required_param('reviewer', PARAM_INT),
-            required_param('recipient', PARAM_INT),
-        );
-        redirect($url, get_string('peerassigned', 'mod_cdassessment360'));
+        $action = required_param('action', PARAM_ALPHA);
+        if ($action === 'assign') {
+            $service->assign(
+                required_param('rubricid', PARAM_INT),
+                required_param('reviewer', PARAM_INT),
+                required_param('recipient', PARAM_INT),
+            );
+            redirect($url, get_string('peerassigned', 'mod_cdassessment360'));
+        }
+        $revision = required_param('revision', PARAM_INT);
+        if ($action === 'submit') {
+            $selections = required_param_array('selection', PARAM_RAW_TRIMMED);
+            foreach ($selections as $index => $selection) {
+                if (!in_array($selection, ['0', '1', '2'], true)) {
+                    throw new moodle_exception('invalidlevels', 'mod_cdassessment360');
+                }
+                $selections[$index] = (int)$selection;
+            }
+            $reviews->submit($reviewid, $revision, $selections);
+            redirect(new moodle_url($url, ['review' => $reviewid]), get_string('peersubmitted', 'mod_cdassessment360'));
+        }
+        if ($action === 'moderate') {
+            $decision = required_param('decision', PARAM_INT);
+            $reason = $decision === peer_reviews::PUBLISHED ? 0 : optional_param('reason', 0, PARAM_INT);
+            $reviews->moderate($reviewid, $revision, $decision, $reason);
+            redirect(new moodle_url($url, ['review' => $reviewid]), get_string('peermoderated', 'mod_cdassessment360'));
+        }
     } catch (moodle_exception $exception) {
         if ($exception->module !== 'mod_cdassessment360') {
             throw $exception;
@@ -76,12 +100,64 @@ if ($teacher && $rubric) {
             $allocations[] = [
                 'reviewer' => $students[$allocation->evaluatorid]['name'],
                 'recipient' => $students[$allocation->subjectid]['name'],
+                'reviewurl' => (new moodle_url($url, ['review' => $allocation->id]))->out(false),
             ];
         }
     }
 } else if ($rubric) {
-    foreach ($service->my_recipients() as $user) {
-        $recipients[] = ['name' => fullname($user)];
+    foreach ($service->reviewer_allocations() as $allocation) {
+        $user = \core_user::get_user($allocation->subjectid, '*', MUST_EXIST);
+        $recipients[] = [
+            'name' => fullname($user),
+            'reviewurl' => (new moodle_url($url, ['review' => $allocation->id]))->out(false),
+        ];
+    }
+}
+$timeline = [];
+$formcriteria = [];
+$reasons = [];
+$moderation = [];
+$latest = null;
+if ($reviewid) {
+    $events = $teacher ? $reviews->teacher_history($reviewid) : $reviews->reviewer_history($reviewid);
+    $criteria = json_decode($rubric->definition, true, flags: JSON_THROW_ON_ERROR);
+    $latest = reset($events) ?: null;
+    $currentstate = (int)($latest->state ?? 0);
+    if (!$teacher && (!$latest || $currentstate === peer_reviews::RETURNED)) {
+        foreach ($criteria as $index => $criterion) {
+            $options = [];
+            foreach ($criterion['levels'] as $value => $descriptor) {
+                $options[] = ['value' => $value, 'descriptor' => $descriptor];
+            }
+            $formcriteria[] = ['index' => $index, 'name' => $criterion['name'], 'options' => $options];
+        }
+    }
+    if ($teacher && $currentstate === peer_reviews::SUBMITTED) {
+        foreach ([peer_reviews::PUBLISHED, peer_reviews::RETURNED, peer_reviews::EXCLUDED] as $decision) {
+            $moderation[] = ['id' => $decision, 'action' => get_string('peeraction' . $decision, 'mod_cdassessment360')];
+        }
+        foreach (peer_reviews::REASONS as $value => $key) {
+            $reasons[] = ['id' => $value, 'reason' => get_string($key, 'mod_cdassessment360')];
+        }
+    }
+    foreach ($events as $event) {
+        $actor = $teacher && $event->actorid ? \core_user::get_user($event->actorid) : null;
+        $timeline[] = [
+            'status' => get_string(peer_reviews::STATUS[$event->state], 'mod_cdassessment360'),
+            'reason' => $event->reason ? get_string(peer_reviews::REASONS[$event->reason], 'mod_cdassessment360') : '',
+            'actor' => $actor ? fullname($actor) : '',
+            'when' => $teacher ? userdate($event->timecreated) : '',
+            'items' => $event->selections ? peer_reviews::selected_descriptors($criteria, $event->selections) : [],
+        ];
+    }
+}
+$received = [];
+if (!$teacher) {
+    foreach ($reviews->received() as $result) {
+        $received[] = [
+            'label' => get_string('versionlabel', 'mod_cdassessment360', $result['revision']),
+            'items' => $result['items'],
+        ];
     }
 }
 
@@ -99,6 +175,17 @@ echo $OUTPUT->render_from_template('mod_cdassessment360/peer_allocations', [
     'recipients' => $recipients,
     'hasallocations' => (bool)$allocations,
     'hasrecipients' => (bool)$recipients,
+    'reviewid' => $reviewid,
+    'revision' => $latest->revision ?? 0,
+    'showreview' => (bool)$reviewid,
+    'timeline' => $timeline,
+    'showform' => (bool)$formcriteria,
+    'formcriteria' => $formcriteria,
+    'showmoderation' => (bool)$moderation,
+    'moderation' => $moderation,
+    'reasons' => $reasons,
+    'hasreceived' => (bool)$received,
+    'received' => $received,
     'error' => $error,
 ]);
 echo $OUTPUT->footer();

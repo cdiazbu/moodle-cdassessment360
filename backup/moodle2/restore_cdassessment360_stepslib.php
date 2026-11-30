@@ -40,6 +40,10 @@ class restore_cdassessment360_activity_structure_step extends restore_activity_s
         if ($this->get_setting_value('userinfo')) {
             $paths[] = new restore_path_element('cdassessment360_result', "$root/rubrics/rubric/results/result");
             $paths[] = new restore_path_element('cdassessment360_peer', "$root/rubrics/rubric/peerallocations/peerallocation");
+            $paths[] = new restore_path_element(
+                'cdassessment360_event',
+                "$root/rubrics/rubric/peerallocations/peerallocation/events/event",
+            );
         }
         return $this->prepare_activity_structure($paths);
     }
@@ -48,19 +52,40 @@ class restore_cdassessment360_activity_structure_step extends restore_activity_s
      * Restore a peer allocation with both student mappings.
      *
      * @param array $data Original peer allocation
+     * @return int|null Skip child events if either participant is unavailable
      */
     protected function process_cdassessment360_peer($data) {
         global $DB;
         $data = (object)$data;
+        $oldid = $data->id;
         unset($data->id);
         $data->subjectid = $this->get_mappingid('user', $data->subjectid);
         $data->evaluatorid = $this->get_mappingid('user', $data->evaluatorid);
         if (!$data->subjectid || !$data->evaluatorid) {
-            return;
+            return self::SKIP_ALL_CHILDREN;
         }
         $data->assessmentid = $this->get_new_parentid('cdassessment360');
         $data->rubricid = $this->get_new_parentid('cdassessment360_rubric');
-        $DB->insert_record('cdassessment360_peer', $data);
+        $this->set_mapping('cdassessment360_peer', $oldid, $DB->insert_record('cdassessment360_peer', $data));
+        return null;
+    }
+
+    /**
+     * Restore an immutable event when its assignment could be restored.
+     *
+     * @param array $data Original event
+     */
+    protected function process_cdassessment360_event($data) {
+        global $DB;
+        $event = (object)$data;
+        unset($event->id);
+        $event->peerid = $this->get_new_parentid('cdassessment360_peer');
+        if (!$event->peerid) {
+            return;
+        }
+        $event->actorid = $this->get_mappingid('user', (int)$event->actorid) ?: null;
+        $event->selections = $event->selections ?: null;
+        $DB->insert_record('cdassessment360_peerevent', $event);
     }
 
     /**
