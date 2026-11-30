@@ -34,12 +34,16 @@ final class team_products {
     /** @var int Maximum evidence size in bytes. */
     public const MAX_BYTES = 65536;
 
+    /** @var context_module Module context. */
+    private readonly context_module $context;
+
     /**
      * Bind assessments to one activity.
      *
      * @param context_module $context Module context
      */
-    public function __construct(private readonly context_module $context) {
+    public function __construct(context_module $context) {
+        $this->context = $context;
     }
 
     /**

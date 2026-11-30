@@ -115,6 +115,7 @@ Feature: Close a teacher assessment against a versioned rubric
     And I should not see "Alex Student"
     And I should not see "Partial"
 
+  @_file_upload
   Scenario: Direct downloads enforce publication and team membership without exposing the original file metadata
     Given the following "groups" exist:
       | name | course | idnumber |
