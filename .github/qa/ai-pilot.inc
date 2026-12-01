@@ -6,6 +6,13 @@ if (PHP_SAPI !== 'cli' || getenv('GITHUB_ACTIONS') !== 'true') {
 define('CLI_SCRIPT', true);
 require getcwd() . '/moodle/config.php';
 require_once($CFG->libdir . '/phpunit/classes/util.php');
+// This disposable CLI process talks only to the loopback model port. Keep the rest of the loopback range blocked.
+$CFG->curlsecurityallowedport = '11434';
+$CFG->curlsecurityblockedhosts = str_replace(
+    '127.0.0.0/8',
+    "127.0.0.0\n127.0.0.2-127.255.255.255",
+    $CFG->curlsecurityblockedhosts,
+);
 \core\session\manager::set_user(get_admin());
 $generator = phpunit_util::get_data_generator();
 $course = $generator->create_course();
