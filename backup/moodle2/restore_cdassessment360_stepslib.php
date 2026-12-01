@@ -38,6 +38,7 @@ class restore_cdassessment360_activity_structure_step extends restore_activity_s
             new restore_path_element('cdassessment360_rubric', "$root/rubrics/rubric"),
         ];
         if ($this->get_setting_value('userinfo')) {
+            $paths[] = new restore_path_element('cdassessment360_airun', "$root/rubrics/rubric/airuns/airun");
             $paths[] = new restore_path_element('cdassessment360_team', "$root/rubrics/rubric/teams/team");
             $paths[] = new restore_path_element('cdassessment360_result', "$root/rubrics/rubric/results/result");
             $paths[] = new restore_path_element('cdassessment360_peer', "$root/rubrics/rubric/peerallocations/peerallocation");
@@ -47,6 +48,28 @@ class restore_cdassessment360_activity_structure_step extends restore_activity_s
             );
         }
         return $this->prepare_activity_structure($paths);
+    }
+
+    /**
+     * Restore proposals and human decisions without replaying provider requests.
+     *
+     * @param array $data Run data
+     */
+    protected function process_cdassessment360_airun($data) {
+        global $DB;
+        $run = (object)$data;
+        unset($run->id);
+        $run->ownerid = $this->get_mappingid('user', $run->ownerid);
+        if (!$run->ownerid) {
+            return;
+        }
+        $run->assessmentid = $this->get_new_parentid('cdassessment360');
+        $run->rubricid = $this->get_new_parentid('cdassessment360_rubric');
+        $run->requestkey = bin2hex(random_bytes(16));
+        if ($run->status === 'pending') {
+            $run->status = 'aiprovidererror';
+        }
+        $DB->insert_record('cdassessment360_airun', $run);
     }
 
     /**

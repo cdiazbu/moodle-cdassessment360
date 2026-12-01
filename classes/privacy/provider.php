@@ -72,7 +72,14 @@ final class provider implements
             'evaluatorid' => 'privacy:metadata:result:evaluatorid',
             'selections' => 'privacy:metadata:result:selections',
             'published' => 'privacy:metadata:result:state',
-        ], 'privacy:metadata:team')->link_subsystem('core_files', 'privacy:metadata:team');
+        ], 'privacy:metadata:team')->add_database_table('cdassessment360_airun', [
+            'ownerid' => 'privacy:metadata:result:evaluatorid',
+            'timecreated' => 'privacy:metadata:result:timecreated',
+            'proposal' => 'privacy:metadata:airun:proposal',
+            'decisions' => 'privacy:metadata:airun:decisions',
+            'status' => 'privacy:metadata:result:state',
+        ], 'privacy:metadata:airun')->link_subsystem('core_files', 'privacy:metadata:team')
+            ->link_subsystem('core_ai', 'privacy:metadata:core_ai');
     }
 
     /**
@@ -112,6 +119,14 @@ final class provider implements
               WHERE c.contextlevel = :level AND t.evaluatorid = :actor",
             ['component' => 'cdassessment360', 'level' => CONTEXT_MODULE, 'actor' => $userid],
         );
+        $list->add_from_sql(
+            "SELECT c.id FROM {context} c
+               JOIN {course_modules} cm ON cm.id = c.instanceid
+               JOIN {modules} m ON m.id = cm.module AND m.name = :component
+               JOIN {cdassessment360_airun} a ON a.assessmentid = cm.instance
+              WHERE c.contextlevel = :level AND a.ownerid = :owner",
+            ['component' => 'cdassessment360', 'level' => CONTEXT_MODULE, 'owner' => $userid],
+        );
         return $list;
     }
 
@@ -134,6 +149,11 @@ final class provider implements
                 );
             }
         }
+        $userlist->add_from_sql(
+            'ownerid',
+            'SELECT ownerid FROM {cdassessment360_airun} WHERE assessmentid = :id',
+            ['id' => $instance],
+        );
         $userlist->add_from_sql(
             'evaluatorid',
             'SELECT evaluatorid FROM {cdassessment360_team} WHERE assessmentid = :id',
@@ -161,6 +181,12 @@ final class provider implements
             $id = self::instance_id($context);
             if (!$id) {
                 continue;
+            }
+            $runs = $DB->get_records('cdassessment360_airun', ['assessmentid' => $id, 'ownerid' => $userid]);
+            foreach ($runs as $run) {
+                $path = [get_string('aiproposals', 'mod_cdassessment360'), (string)$run->id];
+                unset($run->requestkey);
+                writer::with_context($context)->export_data($path, $run);
             }
             $results = $DB->get_records_select(
                 'cdassessment360_result',
@@ -285,6 +311,7 @@ final class provider implements
         if ($id) {
             self::write($id, function () use ($DB, $id, $context): void {
                 get_file_storage()->delete_area_files($context->id, 'mod_cdassessment360', 'evidence');
+                $DB->delete_records('cdassessment360_airun', ['assessmentid' => $id]);
                 $DB->delete_records('cdassessment360_team', ['assessmentid' => $id]);
                 $DB->delete_records_subquery(
                     'cdassessment360_peerevent',
@@ -339,6 +366,7 @@ final class provider implements
         self::write($id, function () use ($DB, $context, $id, $subjectsql, $evaluatorsql, $params, $actorsql, $actors): void {
             $scope = "assessmentid = :id AND evaluatorid $actorsql";
             $teamparams = ['id' => $id] + $actors;
+            $DB->delete_records_select('cdassessment360_airun', "assessmentid = :id AND ownerid $actorsql", $teamparams);
             $teams = $DB->get_records_select('cdassessment360_team', $scope, $teamparams, '', 'id');
             foreach ($teams as $team) {
                 get_file_storage()->delete_area_files($context->id, 'mod_cdassessment360', 'evidence', $team->id);

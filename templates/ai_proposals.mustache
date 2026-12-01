@@ -1,0 +1,61 @@
+{{!
+    This file is part of Moodle - https://moodle.org/
+    SPDX-License-Identifier: GPL-3.0-or-later
+}}
+{{!
+    @template mod_cdassessment360/ai_proposals
+
+    Request and review evidence-backed suggestions for a fictional case.
+
+    Example context (json):
+    {"url": "/mod/cdassessment360/ai.php?id=1", "runs": [], "evidence": []}
+}}
+<p><a href="{{back}}">{{#str}} backtoassessment, mod_cdassessment360 {{/str}}</a></p>
+{{#error}}<p class="alert alert-danger" role="alert">{{error}}</p>{{/error}}
+<p>{{#str}} aiscope, mod_cdassessment360 {{/str}}</p>
+<dl>{{#evidence}}<dt>{{ref}}</dt><dd>{{text}}</dd>{{/evidence}}</dl>
+{{#rubricid}}
+<details>
+    <summary>{{#str}} airubric, mod_cdassessment360 {{/str}}</summary>
+    {{#criteria}}<p>{{name}}</p><ol>{{#levels}}<li>{{.}}</li>{{/levels}}</ol>{{/criteria}}
+</details>
+<form method="post" action="{{url}}" class="mb-3">
+    <input type="hidden" name="sesskey" value="{{sesskey}}">
+    <input type="hidden" name="requestkey" value="{{requestkey}}">
+    <input type="hidden" name="rubricid" value="{{rubricid}}">
+    <input type="hidden" name="action" value="generate">
+    <label><input type="checkbox" name="confirmed" value="1" required> {{#str}} aiconfirm, mod_cdassessment360 {{/str}}</label>
+    <button class="btn btn-primary" type="submit">{{#str}} aigenerate, mod_cdassessment360 {{/str}}</button>
+</form>
+{{/rubricid}}
+{{^rubricid}}<p>{{#str}} norubric, mod_cdassessment360 {{/str}}</p>{{/rubricid}}
+{{#runs}}
+<section>
+    <h3>{{version}} · {{when}}</h3>
+    <p>{{status}}</p>
+    {{#items}}
+    <h4>{{name}}</h4>
+    <p><strong class="ai-suggestion">{{suggestion}}</strong> · {{reason}}</p>
+    {{#ref}}<blockquote>{{ref}} · {{quote}}</blockquote>{{/ref}}
+    <p>{{limitation}}</p>
+    {{#decision}}<p>{{#str}} aireview, mod_cdassessment360 {{/str}} · {{decision}} {{chosen}}</p>{{/decision}}
+    {{#open}}
+    <form method="post" action="{{url}}" class="mb-3">
+        <input type="hidden" name="sesskey" value="{{sesskey}}">
+        <input type="hidden" name="runid" value="{{runid}}">
+        <input type="hidden" name="criterion" value="{{criterion}}">
+        <label>{{#str}} ailevel, mod_cdassessment360 {{/str}}
+            <select name="level"><option value="">{{#str}} chooselevel, mod_cdassessment360 {{/str}}</option>
+                {{#levels}}<option value="{{value}}">{{label}}</option>{{/levels}}
+            </select>
+        </label>
+        {{#canaccept}}
+        <button class="btn btn-secondary" name="action" value="accept">{{#str}} aiaccept, mod_cdassessment360 {{/str}}</button>
+        {{/canaccept}}
+        <button class="btn btn-secondary" name="action" value="edit">{{#str}} aiedit, mod_cdassessment360 {{/str}}</button>
+        <button class="btn btn-secondary" name="action" value="discard">{{#str}} aidiscard, mod_cdassessment360 {{/str}}</button>
+    </form>
+    {{/open}}
+    {{/items}}
+</section>
+{{/runs}}

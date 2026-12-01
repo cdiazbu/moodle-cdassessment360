@@ -87,6 +87,7 @@ function cdassessment360_delete_instance($id): bool {
                 ['id' => $id],
             );
             $DB->delete_records('cdassessment360_peer', ['assessmentid' => $id]);
+            $DB->delete_records('cdassessment360_airun', ['assessmentid' => $id]);
             $DB->delete_records('cdassessment360_team', ['assessmentid' => $id]);
             $DB->delete_records('cdassessment360_result', ['assessmentid' => $id]);
             $DB->delete_records('cdassessment360_rubric', ['assessmentid' => $id]);

@@ -103,3 +103,11 @@ El commit `9d776d6` pasó PHP lint, PHPCS sin avisos, PHPDoc, Mustache y PHPUnit
 PHPUnit comprueba la coexistencia con una valoración individual, los cambios de grupo, el archivo canónico, la exportación y el borrado por privacidad, y la restauración en otro curso con remapeo de grupo. Behat usa dos grupos ficticios y solicita la misma URL de Moodle con las sesiones del docente, de un integrante y de un alumno externo. Comprueba el estado HTTP, el nombre de descarga y los bytes publicados.
 
 En el commit `a1dcf8c`, Moodle 4.5 y PHP 8.3 pasaron 16 pruebas PHPUnit y 97 aserciones por motor (PostgreSQL y MariaDB). Chrome completó 3 escenarios y 120 pasos. El mismo enlace devolvió HTTP 200 al docente y al integrante tras la publicación, y HTTP 404 al integrante antes de publicar y al otro equipo tras publicar. También pasaron sintaxis, PHPCS, PHPDoc, Mustache y actualización por CLI. La primera ejecución detectó que faltaba la etiqueta de carga de archivo en el escenario de Behat y una anotación en PHP. [Ejecución verificada](https://github.com/cdiazbu/moodle-cdassessment360/actions/runs/46485366331)
+
+## A08 · Propuestas ficticias de IA
+
+La suite ai_proposals_test usa un proveedor en memoria y el caso del puente. Comprueba desactivación de sitio y actividad, errores, límites, referencias y citas inválidas, abstenciones, aislamiento entre docentes, reintentos y las tres decisiones independientes por criterio. La prueba de Chrome abre una propuesta ficticia por la interfaz habitual, edita el nivel y comprueba la conservación del original. No se utilizan claves de proveedores externos.
+
+El commit `55c80e6` pasó en Moodle 4.5 con PHP 8.3 las 21 pruebas PHPUnit y 142 aserciones en cada motor, PostgreSQL y MariaDB. Chrome completó cuatro escenarios y 138 pasos. También pasaron la actualización desde A05 y A07, la sintaxis PHP, PHPCS, PHPDoc y Mustache. [Matriz de la PR #19](https://github.com/cdiazbu/moodle-cdassessment360/actions/runs/46489597640)
+
+La prueba del adaptador usó el gestor nativo de Moodle y simuló la respuesta del proveedor. Verificó la disponibilidad de la acción, la aceptación de la política y el registro de uso. La restauración conservó la propuesta y la decisión docente con la IA desactivada en el destino. Las pruebas usaron el caso ficticio del puente y no realizaron llamadas a un proveedor externo.

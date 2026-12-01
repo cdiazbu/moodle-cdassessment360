@@ -417,6 +417,16 @@ final class manual_assessment_test extends advanced_testcase {
         $service = new team_products($context);
         $product = $service->assess($version, (int)$team->id, [1], 'Collective prototype');
         $service->publish($product);
+        set_config('enableai', 1, 'mod_cdassessment360');
+        $activity = get_coursemodule_from_id('cdassessment360', $context->instanceid);
+        $DB->set_field('cdassessment360', 'enableai', 1, ['id' => $activity->instance]);
+        $ai = new ai_proposals($context, static fn(): string => json_encode([[
+            'criterion' => 0, 'level' => null, 'ref' => null, 'quote' => null,
+            'reason' => 'No argument observed.', 'limitation' => 'Only measurements.',
+        ]]));
+        $runid = $ai->propose($version, bin2hex(random_bytes(16)));
+        $ai->review($runid, 0, 'discard');
+        $original = $ai->history()[$runid];
         $this->setAdminUser();
         $CFG->keeptempdirectoriesonbackup = true;
         $backup = new \backup_controller(
@@ -445,6 +455,12 @@ final class manual_assessment_test extends advanced_testcase {
         $restore->destroy();
 
         $newid = $DB->get_field('cdassessment360', 'id', ['course' => $destination->id], MUST_EXIST);
+        $restoredrun = $DB->get_record('cdassessment360_airun', ['assessmentid' => $newid], '*', MUST_EXIST);
+        self::assertSame($original->proposal, $restoredrun->proposal);
+        self::assertSame($original->decisions, $restoredrun->decisions);
+        self::assertEquals($teacher->id, $restoredrun->ownerid);
+        self::assertNotEquals($version, $restoredrun->rubricid);
+        self::assertEquals(0, $DB->get_field('cdassessment360', 'enableai', ['id' => $newid]));
         $newteam = $DB->get_record('cdassessment360_team', ['assessmentid' => $newid], '*', MUST_EXIST);
         self::assertNotEquals($team->id, $newteam->groupid);
         self::assertSame('[1]', $newteam->selections);

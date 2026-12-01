@@ -5,8 +5,8 @@
 | 0.1 | Auditoría, ADR, continuidad/migración, plan de pruebas | Auditoría integrada en develop y [ADR-0001](docs/adr/0001-component-and-migration.md) aprobado. |
 | 0.2 | Rúbricas versionadas y heteroevaluación manual | Integrada en develop. |
 | 0.3 | Autoevaluación y visibilidad | Integrada tras validación en PostgreSQL y MariaDB. |
-| 0.4 | Coevaluación, moderación, cooperativa básica | Asignación, moderación y contribución individual integradas. Producto colectivo y evidencia en revisión. |
-| 0.5 | IA asistida e independiente, controles y evidencia | Pendiente |
+| 0.4 | Coevaluación, moderación, cooperativa básica | Asignación, moderación y contribución individual integradas. Producto colectivo y evidencia integrados. |
+| 0.5 | IA asistida e independiente, controles y evidencia | Propuestas sobre un caso ficticio verificadas con el gestor de IA de Moodle y proveedor simulado ([PR #19](https://github.com/cdiazbu/moodle-cdassessment360/pull/19)) |
 | 0.6 | Comparador 360 | Pendiente |
 | 0.7 | Feedback, mejora y reevaluación básica | Pendiente |
 | 0.8 | Integración con actividades y gradebook | Pendiente |
