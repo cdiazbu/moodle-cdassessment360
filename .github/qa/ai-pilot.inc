@@ -15,7 +15,7 @@ $context = context_module::instance($activity->cmid);
 \core\session\manager::set_user($teacher);
 set_config('enableai', 1, 'mod_cdassessment360');
 set_config('apikey', 'local-runner-only', 'aiprovider_openai');
-set_config('action_generate_text_model', 'qwen2.5:7b', 'aiprovider_openai');
+set_config('action_generate_text_model', 'cd360-pilot', 'aiprovider_openai');
 set_config('action_generate_text_endpoint', 'http://127.0.0.1:11434/v1/chat/completions', 'aiprovider_openai');
 \core\plugininfo\aiprovider::enable_plugin('openai', 1);
 \core_ai\manager::user_policy_accepted($teacher->id, $context->id);
@@ -29,10 +29,11 @@ $endpoint = get_config('aiprovider_openai', 'action_generate_text_endpoint');
 if ((new \core\files\curl_security_helper())->url_is_blocked($endpoint)) {
     throw new RuntimeException('The local inference endpoint is unavailable to the test process.');
 }
+$SESSION->lang = 'es';
 foreach ([
-    'Compare heat losses from two fictional insulation materials using recorded temperatures.',
-    'Defend a fictional town transport plan orally using arguments and a counterargument.',
-    'Design a paper bridge as a team and justify a revision using measured load.',
+    'Compara la pérdida de calor de dos materiales ficticios usando las temperaturas iniciales y finales.',
+    'Defiende oralmente un plan ficticio de transporte municipal con argumentos y un contraargumento.',
+    'Diseña en equipo un puente de papel y justifica una modificación a partir de la carga medida.',
 ] as $brief) {
     $items = \mod_cdassessment360\rubric_designer::draft($context, $brief, 3);
     echo json_encode(['brief' => $brief, 'criteria' => $items], JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE) . PHP_EOL;

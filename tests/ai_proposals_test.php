@@ -71,12 +71,17 @@ final class ai_proposals_test extends \advanced_testcase {
         $manager = $this->getMockBuilder(\core_ai\manager::class)->onlyMethods(['call_action_provider'])->getMock();
         $response = new \core_ai\aiactions\responses\response_generate_text(true);
         $response->set_response_data(['generatedcontent' => json_encode($items)]);
-        $manager->expects(self::once())->method('call_action_provider')->willReturn($response);
+        $mixed = new \core_ai\aiactions\responses\response_generate_text(true);
+        $mixed->set_response_data(['generatedcontent' => json_encode([
+            ['name' => 'Recorded data', 'levels' => ['Absent', '温度測定記録', 'Compared']],
+        ])]);
+        $manager->expects(self::exactly(2))->method('call_action_provider')->willReturn($response, $mixed);
         \core\di::set(\core_ai\manager::class, $manager);
         \core\plugininfo\aiprovider::enable_plugin('openai', 1);
         set_config('apikey', 'fixture-only', 'aiprovider_openai');
         \core_ai\manager::user_policy_accepted($teacher->id, $context->id);
         self::assertSame($items, rubric_designer::draft($context, 'Compare two fictional measurements.', 1));
+        $this->assert_error('draftlanguage', fn() => rubric_designer::draft($context, 'Compare fictional temperatures.', 1));
         self::assertEquals($base, $service->current_rubric()->id);
         $reviewed = $service->publish($base, ['Reviewed measurements'], [$items[0]['levels']]);
         self::assertNotEquals($base, $reviewed);

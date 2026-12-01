@@ -237,4 +237,5 @@ jobs:
           curl --retry 15 --retry-all-errors --retry-delay 2 -fsS http://127.0.0.1:11434/api/version
           curl -fsS --max-time 480 http://127.0.0.1:11434/api/pull -d '{"model":"qwen2.5:7b","stream":false}' | jq -e '.status == "success"'
           curl -fsS http://127.0.0.1:11434/api/tags | jq -e '.models[] | select(.name=="qwen2.5:7b" and .digest=="845dbda0ea48ed749caafd9e6037047aa19acfcfd82e704d7ca97d631a0b697e")'
+          curl -fsS http://127.0.0.1:11434/api/create -d '{"model":"cd360-pilot","from":"qwen2.5:7b","parameters":{"temperature":0,"seed":42},"stream":false}' | jq -e '.status == "success"'
           php plugin/.github/qa/ai-pilot.inc

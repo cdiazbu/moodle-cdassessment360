@@ -87,6 +87,7 @@ $string['discarddraft'] = 'Descartar borrador';
 $string['doself'] = 'Completar mi autoevaluación';
 $string['draftchanged'] = 'El borrador ha cambiado. Vuelve a cargar la página para continuar.';
 $string['draftinstructions'] = 'Completa entre uno y seis criterios, con tres descriptores distintos por criterio. Deja en blanco las filas que no utilices.';
+$string['draftlanguage'] = 'El proveedor ha mezclado idiomas en la rúbrica. Revisa la consigna y genera otro borrador.';
 $string['draftsaved'] = 'Borrador guardado.';
 $string['edithistory'] = 'Una versión nueva conserva todas las evaluaciones cerradas.';
 $string['editrubric'] = 'Editar rúbrica';

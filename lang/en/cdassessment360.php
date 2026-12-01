@@ -87,6 +87,7 @@ $string['discarddraft'] = 'Discard draft';
 $string['doself'] = 'Complete my self-assessment';
 $string['draftchanged'] = 'This draft has changed. Reload the page to continue.';
 $string['draftinstructions'] = 'Complete one to six criteria, with three distinct descriptions per criterion. Leave unused rows blank.';
+$string['draftlanguage'] = 'The provider mixed languages in the rubric. Review the brief and generate another draft.';
 $string['draftsaved'] = 'Draft saved.';
 $string['edithistory'] = 'A new version preserves all closed assessments.';
 $string['editrubric'] = 'Edit rubric';
