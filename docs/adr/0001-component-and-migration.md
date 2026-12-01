@@ -24,3 +24,5 @@ Se adopta una actividad `mod_cdassessment360` instalable en `mod/cdassessment360
 Comparar antes y después en datos sintéticos: instalación nueva con y sin Rubric AI, tarea sin rúbrica, rúbrica lista, tarea con notas cerradas, importación repetida y simultánea, fallo entre inserciones, cambios posteriores y restauración entre cursos con/sin usuarios. Comparar contenido y puntuaciones por criterio y comprobar que la lectura/importación no modifica las tablas de origen ni las notas. Un sitio con otro build necesita inspección previa. La ejecución de PHPUnit del origen no ensaya esta migración.
 
 A05 incorpora la base manual del componente. La importación desde Tarea sigue el plan anterior y tendrá su propio ensayo de migración antes de quedar disponible.
+
+La actividad admite ahora un vínculo opcional a una Tarea visible del curso. Los alumnos abren la consigna y entregan allí. 360 conserva sus versiones y calificaciones independientes. Una restauración con ambos módulos remapea la relación al nuevo curso; al restaurar solo 360 queda sin asociar. El diseñador genera un borrador de tres niveles para revisión previa a la publicación en 360.

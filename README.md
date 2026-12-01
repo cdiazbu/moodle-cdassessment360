@@ -11,6 +11,12 @@ Proyecto libre para evaluar con una rúbrica común desde las perspectivas del e
 
 Licencia de las aportaciones propias: GPL-3.0-or-later. [Licencia](LICENSE)
 
+## Vincular una Tarea y preparar la rúbrica
+
+Crea una Tarea de Moodle con la consigna y las entregas. En los ajustes de CD Assessment 360 AI, selecciona **Tarea vinculada** o deja **Actividad independiente** para una exposición presencial. Quien tenga acceso a la Tarea podrá abrirla desde la cabecera de 360. La publicación de la nota de 360 sigue dirigida a su propia columna. Si está instalado CD Rubric AI, el docente con permisos en Tarea también puede abrir su diseñador nativo desde **Editar rúbrica**.
+
+Con la IA habilitada en sitio y actividad, abre **Editar rúbrica**, escribe una consigna ficticia y elige de uno a seis criterios. **Generar rúbrica con IA** prepara un borrador de tres niveles por criterio en el idioma de Moodle. El docente puede corregirlo, descartarlo o pulsar **Publicar versión de la rúbrica**. Solo se envían la consigna confirmada, el idioma y el número de criterios. El borrador pendiente se conserva en la sesión docente. El diseñador permite tres solicitudes por actividad y sesión en una hora. **Propuestas de IA** sigue siendo el ensayo independiente del puente.
+
 ## Primera evaluación manual
 
 En un Moodle 4.5 de pruebas, instalar el árbol del plugin en `mod/cdassessment360` y completar la instalación desde la administración de Moodle. Abrir un curso con docentes y estudiantes ficticios y añadir una actividad CD Assessment 360 AI.
@@ -37,7 +43,7 @@ El archivo se descarga como `evidence.txt`. Su contenido lo revisa el docente: e
 
 ## Propuestas de IA en el sitio de pruebas
 
-Activa **Habilitar propuestas de IA con material ficticio** en los ajustes del módulo y en la actividad. Publica una rúbrica ficticia y, como docente, abre **Propuestas de IA**. Comprueba los descriptores y las dos observaciones del ensayo de un puente de papel antes de solicitar una propuesta. Moodle necesita un proveedor de generación de texto habilitado y la aceptación de su política de IA por el docente.
+Activa **Habilitar diseño de rúbricas y propuestas de IA con material ficticio** en los ajustes del módulo y en la actividad. Publica una rúbrica ficticia y, como docente, abre **Propuestas de IA**. Comprueba los descriptores y las dos observaciones del ensayo de un puente de papel antes de solicitar una propuesta. Moodle necesita un proveedor de generación de texto habilitado y la aceptación de su política de IA por el docente.
 
 Cada criterio muestra el nivel sugerido o la abstención, la justificación, una limitación y, cuando hay nivel, una cita literal con su referencia. El docente puede aceptar, elegir otro nivel o descartar. Una decisión cerrada permanece junto a la propuesta original en el historial privado. La generación y la revisión funcionan independientemente de las valoraciones humanas y del libro de calificaciones.
 

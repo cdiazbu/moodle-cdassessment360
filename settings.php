@@ -28,7 +28,7 @@ if ($ADMIN->fulltree) {
     $settings->add(new admin_setting_configcheckbox(
         'mod_cdassessment360/enableai',
         get_string('aienable', 'mod_cdassessment360'),
-        get_string('aiscope', 'mod_cdassessment360'),
+        get_string('aiusage', 'mod_cdassessment360'),
         0,
     ));
 }

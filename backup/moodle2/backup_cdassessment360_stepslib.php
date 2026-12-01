@@ -33,7 +33,7 @@ class backup_cdassessment360_activity_structure_step extends backup_activity_str
      */
     protected function define_structure() {
         $activity = new backup_nested_element('cdassessment360', ['id'], ['name', 'intro', 'introformat',
-            'timecreated', 'timemodified']);
+            'timecreated', 'timemodified', 'assignmentcmid']);
         $rubrics = new backup_nested_element('rubrics');
         $rubric = new backup_nested_element('rubric', ['id'], ['revision', 'roundno', 'definition', 'timecreated']);
         $results = new backup_nested_element('results');

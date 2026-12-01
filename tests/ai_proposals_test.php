@@ -34,6 +34,8 @@ use moodle_exception;
  *
  * @covers \mod_cdassessment360\ai_proposals
  * @covers \mod_cdassessment360\ai_contract
+ * @covers \mod_cdassessment360\rubric_designer
+ * @covers \mod_cdassessment360\assignment_link
  */
 final class ai_proposals_test extends \advanced_testcase {
     /**
@@ -56,6 +58,53 @@ final class ai_proposals_test extends \advanced_testcase {
             array_fill(0, 3, ['Missing', 'Partial', 'Supported']),
         );
         return [$context, $rubric, $teacher, $other, $module];
+    }
+
+    /**
+     * Generate an editable draft via the real Moodle manager with an offline provider.
+     */
+    public function test_design_and_publish(): void {
+        $this->resetAfterTest();
+        [$context, $base, $teacher] = $this->fixture();
+        $service = new manual_assessment($context);
+        $items = [['name' => 'Measurements', 'levels' => ['Absent', 'Recorded', 'Compared']]];
+        $manager = $this->getMockBuilder(\core_ai\manager::class)->onlyMethods(['call_action_provider'])->getMock();
+        $response = new \core_ai\aiactions\responses\response_generate_text(true);
+        $response->set_response_data(['generatedcontent' => json_encode($items)]);
+        $manager->expects(self::once())->method('call_action_provider')->willReturn($response);
+        \core\di::set(\core_ai\manager::class, $manager);
+        \core\plugininfo\aiprovider::enable_plugin('openai', 1);
+        set_config('apikey', 'fixture-only', 'aiprovider_openai');
+        \core_ai\manager::user_policy_accepted($teacher->id, $context->id);
+        self::assertSame($items, rubric_designer::draft($context, 'Compare two fictional measurements.', 1));
+        self::assertEquals($base, $service->current_rubric()->id);
+        $reviewed = $service->publish($base, ['Reviewed measurements'], [$items[0]['levels']]);
+        self::assertNotEquals($base, $reviewed);
+        $this->assert_error('invaliddraft', fn() => rubric_designer::decode('[{"name":"X","levels":[1,2,3]}]', 1));
+        set_config('enableai', 0, 'mod_cdassessment360');
+        $this->assert_error('aidisabled', fn() => rubric_designer::draft($context, 'Trial', 1));
+    }
+
+    /**
+     * Hidden and cross-course assignments cannot be exposed to a participant.
+     */
+    public function test_assignment_scope(): void {
+        $this->resetAfterTest();
+        $this->setAdminUser();
+        $generator = $this->getDataGenerator();
+        $course = $generator->create_course();
+        $other = $generator->create_course();
+        $visible = $generator->create_module('assign', ['course' => $course->id]);
+        $hidden = $generator->create_module('assign', ['course' => $course->id, 'visible' => 0]);
+        $foreign = $generator->create_module('assign', ['course' => $other->id]);
+        $student = $generator->create_and_enrol($course);
+        $this->setUser($student);
+        $targets = assignment_link::available($course->id);
+        self::assertArrayHasKey($visible->cmid, $targets);
+        self::assertArrayNotHasKey($hidden->cmid, $targets);
+        self::assertArrayNotHasKey($foreign->cmid, $targets);
+        $invalid = (object)['course' => $course->id, 'assignmentcmid' => $foreign->cmid];
+        $this->assert_error('invalidassignment', fn() => assignment_link::validate($invalid));
     }
 
     /**

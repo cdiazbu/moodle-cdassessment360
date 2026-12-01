@@ -183,5 +183,13 @@ function xmldb_cdassessment360_upgrade($oldversion): bool {
         }
         upgrade_mod_savepoint(true, 2026120101, 'cdassessment360');
     }
+    if ($oldversion < 2026120102) {
+        $table = new xmldb_table('cdassessment360');
+        $field = new xmldb_field('assignmentcmid', XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL, null, '0', 'timemodified');
+        if (!$manager->field_exists($table, $field)) {
+            $manager->add_field($table, $field);
+        }
+        upgrade_mod_savepoint(true, 2026120102, 'cdassessment360');
+    }
     return true;
 }

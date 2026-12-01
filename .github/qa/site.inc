@@ -10,7 +10,7 @@ require_once($CFG->libdir . '/phpunit/classes/util.php');
 $mode = $argv[1];
 $clean = $mode === 'clean';
 if (!in_array($mode, ['clean', 'upgraded'], true)
-        || (int)get_config('mod_cdassessment360', 'version') !== 2026120101
+        || (int)get_config('mod_cdassessment360', 'version') !== 2026120102
         || $clean === (bool)get_config('local_rubricaia', 'version')
         || ($clean && $DB->count_records('cdassessment360'))) {
     throw new RuntimeException('Unexpected starting installation');

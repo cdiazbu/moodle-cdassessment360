@@ -31,6 +31,7 @@
 function cdassessment360_supports($feature) {
     return match ($feature) {
         FEATURE_GRADE_HAS_GRADE, FEATURE_MOD_INTRO, FEATURE_GROUPS, FEATURE_GROUPINGS, FEATURE_BACKUP_MOODLE2 => true,
+        FEATURE_MOD_PURPOSE => MOD_PURPOSE_ASSESSMENT,
         default => null,
     };
 }
@@ -43,6 +44,7 @@ function cdassessment360_supports($feature) {
  */
 function cdassessment360_add_instance($data): int {
     global $DB;
+    \mod_cdassessment360\assignment_link::validate($data);
     $data->timecreated = $data->timemodified = time();
     return $DB->insert_record('cdassessment360', $data);
 }
@@ -55,6 +57,7 @@ function cdassessment360_add_instance($data): int {
  */
 function cdassessment360_update_instance($data): bool {
     global $DB;
+    \mod_cdassessment360\assignment_link::validate($data);
     $data->id = $data->instance;
     $data->timemodified = time();
     $updated = $DB->update_record('cdassessment360', $data);

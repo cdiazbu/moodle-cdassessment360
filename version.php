@@ -25,7 +25,7 @@
 defined('MOODLE_INTERNAL') || die();
 
 $plugin->component = 'mod_cdassessment360';
-$plugin->version = 2026120101;
+$plugin->version = 2026120102;
 $plugin->requires = 2024100700;
 $plugin->maturity = MATURITY_ALPHA;
-$plugin->release = '0.3.0-dev';
+$plugin->release = '0.4.0-dev';

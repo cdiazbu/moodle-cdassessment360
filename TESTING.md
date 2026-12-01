@@ -137,3 +137,7 @@ La matriz del commit c17c6d5 verificó Moodle 4.5.16+ (build 20261124) con PHP 8
 Chrome pasó cuatro escenarios y 167 pasos. En la tabla del alumno ficticio, Orca 46.1 con Chrome 158.0.8127.36 anunció «Level descriptors for Argument toggle button collapsed.» al recibir el foco y «expanded» al abrir los descriptores con Enter. El archivo comprimido de ensayo contenía 43 archivos contrastados con Git. [Transcripción y captura](https://github.com/cdiazbu/moodle-cdassessment360/actions/runs/46676078358/artifacts/15504810046) · [Comprobaciones del último commit de la PR #22](https://github.com/cdiazbu/moodle-cdassessment360/pull/22/checks)
 
 Una ejecución paralela recibió un HTTP 503 al descargar dos paquetes del sistema de voz. La instalación de dependencias del runner admite reintentos. La guía y los avisos de procedencia del ZIP enlazan con la documentación publicada en GitHub.
+
+## Diseñador y Tarea vinculada
+
+La suite incluye generación mediante Moodle con transporte simulado, edición y publicación independiente, respuesta inválida, IA desactivada, visibilidad y pertenencia de las tareas al curso. El ZIP incorpora el monologo de Moodle y los estilos de la actividad.
