@@ -111,3 +111,9 @@ La suite ai_proposals_test usa un proveedor en memoria y el caso del puente. Com
 El commit `55c80e6` pasó en Moodle 4.5 con PHP 8.3 las 21 pruebas PHPUnit y 142 aserciones en cada motor, PostgreSQL y MariaDB. Chrome completó cuatro escenarios y 138 pasos. También pasaron la actualización desde A05 y A07, la sintaxis PHP, PHPCS, PHPDoc y Mustache. [Matriz de la PR #19](https://github.com/cdiazbu/moodle-cdassessment360/actions/runs/46489597640)
 
 La prueba del adaptador usó el gestor nativo de Moodle y simuló la respuesta del proveedor. Verificó la disponibilidad de la acción, la aceptación de la política y el registro de uso. La restauración conservó la propuesta y la decisión docente con la IA desactivada en el destino. Las pruebas usaron el caso ficticio del puente y no realizaron llamadas a un proveedor externo.
+
+## A09 · Comparador por criterio
+
+PHPUnit cubre dos versiones con un criterio del mismo nombre, borradores, ceros, publicación docente, aislamiento entre estudiantes y grupos, y coevaluaciones publicadas, excluidas y devueltas. Dos revisiones ordinarias de niveles 0 y 1 dan una media de 0,50. Frente a un nivel docente 2, el rango es 1,50. La contribución al equipo no interviene en ese cálculo. Behat recorre los enlaces del docente y del estudiante y la tabla del caso ficticio de A08 en Chrome.
+
+El commit e20b300 pasó 24 pruebas PHPUnit y 168 aserciones en cada motor (PostgreSQL y MariaDB, Moodle 4.5 y PHP 8.3). Chrome pasó cuatro escenarios y 151 pasos, incluidos los descriptores desplegables y la comparación privada de IA. La actualización por CLI también pasó. PHPCS detectó una línea de 136 caracteres en la vista de IA. La corrección divide esa expresión en dos líneas. [Ejecución inicial](https://github.com/cdiazbu/moodle-cdassessment360/actions/runs/46617633282) · [Comprobaciones finales de la PR #20](https://github.com/cdiazbu/moodle-cdassessment360/pull/20/checks)

@@ -34,6 +34,7 @@ use moodle_exception;
  * Covers the first manual evaluation flow through the activity service.
  *
  * @covers \mod_cdassessment360\manual_assessment
+ * @covers \mod_cdassessment360\comparison
  * @covers \mod_cdassessment360\peer_allocations
  * @covers \mod_cdassessment360\team_products
  * @covers \mod_cdassessment360\peer_reviews
@@ -564,6 +565,109 @@ final class manual_assessment_test extends advanced_testcase {
         enrol_get_plugin('manual')->update_user_enrol($enrolment, $student->id, ENROL_USER_SUSPENDED);
         $this->setUser($student);
         self::assertFalse($service->file($id));
+    }
+
+    /**
+     * Keep zero, missing, published and earlier versions distinct across roles.
+     */
+    public function test_comparison_versions_and_visibility(): void {
+        $this->resetAfterTest();
+        [$course, $teacher, $student, $context, $manual] = $this->scenario();
+        $this->setUser($teacher);
+        $v1 = $manual->publish(0, ['Design'], [['Missing', 'Partial', 'Supported']]);
+        $closed = $manual->close($v1, (int)$student->id, [2]);
+        $this->setUser($student);
+        $manual->save_self($v1, 0, [0], false);
+        $row = comparison::for_subject($context, (int)$student->id)[$v1]['rows'][0];
+        self::assertNull($row['self']);
+        self::assertNull($row['teacher']);
+        self::assertNull($row['spread']);
+        $manual->save_self($v1, 1, [0], true);
+        $this->setUser($teacher);
+        $row = comparison::for_subject($context, (int)$student->id)[$v1]['rows'][0];
+        self::assertSame('closedteacher', $row['teacher']['state']);
+        self::assertSame(2, $row['spread']);
+        $manual->release((int)$student->id, $closed);
+        $v2 = $manual->publish($v1, ['Design'], [['Unclear', 'Explained', 'Replicated']]);
+        $this->setUser($student);
+        $report = comparison::for_subject($context, (int)$student->id);
+        self::assertSame([$v2, $v1], array_keys($report));
+        self::assertNull($report[$v2]['rows'][0]['spread']);
+        self::assertNull($report[$v2]['rows'][0]['teacher']);
+        self::assertSame('Supported', $report[$v1]['rows'][0]['levels'][2]);
+        self::assertSame('publishedteacher', $report[$v1]['rows'][0]['teacher']['state']);
+        self::assertSame(0, $report[$v1]['rows'][0]['self']['level']);
+        $other = $this->getDataGenerator()->create_and_enrol($course);
+        $this->expectException(moodle_exception::class);
+        $this->expectExceptionMessage(get_string('invalidsubject', 'mod_cdassessment360'));
+        comparison::for_subject($context, (int)$other->id);
+    }
+
+    /**
+     * Average only published ordinary reviews and compare their mean as one perspective.
+     */
+    public function test_comparison_peer_aggregation(): void {
+        $this->resetAfterTest();
+        [$course, $teacher, $student, $context, $manual] = $this->scenario();
+        $generator = $this->getDataGenerator();
+        $group = $generator->create_group(['courseid' => $course->id]);
+        groups_add_member($group->id, $student->id);
+        $this->setUser($teacher);
+        $v1 = $manual->publish(0, ['Design', 'Evidence'], [
+            ['Missing', 'Partial', 'Supported'], ['Absent', 'Limited', 'Clear'],
+        ]);
+        $manual->close($v1, (int)$student->id, [2, 0]);
+        $service = new peer_allocations($context);
+        $reviews = new peer_reviews($context);
+        $states = [peer_reviews::PUBLISHED, peer_reviews::PUBLISHED, peer_reviews::EXCLUDED, peer_reviews::RETURNED];
+        foreach ($states as $i => $state) {
+            $this->setAdminUser();
+            $reviewer = $generator->create_and_enrol($course);
+            groups_add_member($group->id, $reviewer->id);
+            $this->setUser($teacher);
+            $id = $service->assign($v1, (int)$reviewer->id, (int)$student->id);
+            $this->setUser($reviewer);
+            $reviews->submit($id, 0, [$i === 0 ? 0 : 1, 2]);
+            $this->setUser($teacher);
+            $reviews->moderate($id, 1, $state, $state === peer_reviews::PUBLISHED ? 0 : 1);
+        }
+        $id = $service->assign($v1, (int)$reviewer->id, (int)$student->id, true);
+        $this->setUser($reviewer);
+        $reviews->submit($id, 0, [2, 0]);
+        $this->setUser($teacher);
+        $reviews->moderate($id, 1, peer_reviews::PUBLISHED, 0);
+        $report = comparison::for_subject($context, (int)$student->id);
+        self::assertSame($report, comparison::for_subject($context, (int)$student->id));
+        $row = $report[$v1]['rows'][0];
+        $evidence = $report[$v1]['rows'][1];
+        self::assertSame('Evidence', $evidence['name']);
+        self::assertEquals(2, $evidence['peer']['mean']);
+        self::assertEquals(2, $evidence['spread']);
+        self::assertEquals(0, $evidence['contribution']['mean']);
+        self::assertSame(2, $row['peer']['count']);
+        self::assertSame(0.5, $row['peer']['mean']);
+        self::assertSame(1.5, $row['spread']);
+        self::assertSame(1, $row['contribution']['count']);
+        self::assertEquals(2, $row['contribution']['mean']);
+        $this->setUser($student);
+        self::assertNull(comparison::for_subject($context, (int)$student->id)[$v1]['rows'][0]['spread']);
+    }
+
+    /**
+     * An evaluator restricted to a separate group cannot read another group's comparison.
+     */
+    public function test_comparison_separate_groups(): void {
+        global $DB;
+        $this->resetAfterTest();
+        [$course, $teacher, $student, $context] = $this->scenario(SEPARATEGROUPS);
+        $role = $DB->get_field('role', 'id', ['shortname' => 'editingteacher'], MUST_EXIST);
+        assign_capability('moodle/site:accessallgroups', CAP_PROHIBIT, $role, $context->id, true);
+        $group = $this->getDataGenerator()->create_group(['courseid' => $course->id]);
+        groups_add_member($group->id, $teacher->id);
+        $this->setUser($teacher);
+        $this->expectException(moodle_exception::class);
+        $this->expectExceptionMessage(get_string('invalidsubject', 'mod_cdassessment360'));
+        comparison::for_subject($context, (int)$student->id);
     }
 
     /**

@@ -33,6 +33,30 @@
 <section>
     <h3>{{version}} · {{when}}</h3>
     <p>{{status}}</p>
+    {{#hasitems}}
+    <details class="mb-3 ai-comparison">
+        <summary>{{#str}} compareaicase, mod_cdassessment360 {{/str}}</summary>
+        <div class="table-responsive">
+            <table class="table generaltable">
+                <caption>{{#str}} compareaicase, mod_cdassessment360 {{/str}} · {{version}} · {{when}}</caption>
+                <thead><tr>
+                    <th scope="col">{{#str}} criterionname, mod_cdassessment360 {{/str}}</th>
+                    <th scope="col">{{#str}} aiproposals, mod_cdassessment360 {{/str}}</th>
+                    <th scope="col">{{#str}} aireview, mod_cdassessment360 {{/str}}</th>
+                    <th scope="col">{{#str}} comparedifference, mod_cdassessment360 {{/str}}</th>
+                </tr></thead>
+                <tbody>
+                {{#items}}
+                <tr><th scope="row">{{name}}</th><td>{{suggestion}}</td>
+                    <td>{{decision}} {{chosen}}{{#open}}{{#str}} comparepending, mod_cdassessment360 {{/str}}{{/open}}</td>
+                    <td>{{difference}}</td>
+                </tr>
+                {{/items}}
+                </tbody>
+            </table>
+        </div>
+    </details>
+    {{/hasitems}}
     {{#items}}
     <h4>{{name}}</h4>
     <p><strong class="ai-suggestion">{{suggestion}}</strong> · {{reason}}</p>

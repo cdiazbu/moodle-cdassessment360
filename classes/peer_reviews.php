@@ -165,22 +165,11 @@ final class peer_reviews {
      * @return array Anonymous assessments with criterion descriptors
      */
     public function received(): array {
-        global $DB, $USER;
+        global $USER;
         if (!$this->manual->can_self_assess()) {
             throw new moodle_exception('invalidsubject', 'mod_cdassessment360');
         }
-        $contextid = $this->context->instanceid;
-        $results = $DB->get_records_sql(
-            'SELECT decision.id, p.contribution, v.revision, v.definition, submitted.selections
-               FROM {cdassessment360_peer} p
-               JOIN {course_modules} cm ON cm.instance = p.assessmentid AND cm.id = :cmid
-               JOIN {cdassessment360_rubric} v ON v.id = p.rubricid AND v.assessmentid = p.assessmentid
-               JOIN {cdassessment360_peerevent} decision ON decision.peerid = p.id AND decision.state = :published
-               JOIN {cdassessment360_peerevent} submitted
-                 ON submitted.peerid = p.id AND submitted.revision = decision.revision - 1 AND submitted.state = :submitted
-              WHERE p.subjectid = :subject',
-            ['cmid' => $contextid, 'published' => self::PUBLISHED, 'submitted' => self::SUBMITTED, 'subject' => $USER->id],
-        );
+        $results = $this->published_for((int)$USER->id);
         $anonymous = [];
         foreach ($results as $result) {
             $criteria = json_decode($result->definition, true, flags: JSON_THROW_ON_ERROR);
@@ -192,6 +181,37 @@ final class peer_reviews {
         }
         usort($anonymous, static fn(array $a, array $b): int => $b['revision'] <=> $a['revision'] ?: $a['items'] <=> $b['items']);
         return $anonymous;
+    }
+
+    /**
+     * Read moderated submissions visible to the recipient or their authorised teacher.
+     *
+     * @param int $subjectid Recipient
+     * @return array Published rows, without reviewer identities
+     */
+    public function published_for(int $subjectid): array {
+        global $DB, $USER;
+        if ($subjectid !== (int)$USER->id || !$this->manual->can_self_assess()) {
+            if (!has_capability('mod/cdassessment360:evaluate', $this->context) || !isset($this->manual->subjects()[$subjectid])) {
+                throw new moodle_exception('invalidsubject', 'mod_cdassessment360');
+            }
+        }
+        $contextid = $this->context->instanceid;
+        $rows = $DB->get_records_sql(
+            'SELECT decision.id, p.contribution, v.id AS rubricid, v.revision, v.definition, submitted.selections
+               FROM {cdassessment360_peer} p
+               JOIN {course_modules} cm ON cm.instance = p.assessmentid AND cm.id = :cmid
+               JOIN {cdassessment360_rubric} v ON v.id = p.rubricid AND v.assessmentid = p.assessmentid
+               JOIN {cdassessment360_peerevent} decision ON decision.peerid = p.id AND decision.state = :published
+               JOIN {cdassessment360_peerevent} submitted
+                 ON submitted.peerid = p.id AND submitted.revision = decision.revision - 1 AND submitted.state = :submitted
+              WHERE p.subjectid = :subject',
+            ['cmid' => $contextid, 'published' => self::PUBLISHED, 'submitted' => self::SUBMITTED, 'subject' => $subjectid],
+        );
+        foreach ($rows as $row) {
+            unset($row->id);
+        }
+        return array_values($rows);
     }
 
     /**
