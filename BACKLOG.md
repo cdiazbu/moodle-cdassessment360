@@ -17,3 +17,5 @@ Los once issues contienen objetivo, dependencias y criterio de aceptación. Cort
 | [A11 · #11](https://github.com/cdiazbu/moodle-cdassessment360/issues/11) | P0 antes de release | Verificar la candidata en instalaciones limpias y migradas | [Verificación de la candidata](docs/CANDIDATA.md) |
 
 A05 se desarrolla tras la aprobación de [ADR-0001](docs/adr/0001-component-and-migration.md).
+
+Incremento tras A11: vínculo opcional con Tarea, diseñador de rúbricas e icono. Criterios: respetar visibilidad, conservar evaluación independiente y revisar el borrador antes de publicarlo.

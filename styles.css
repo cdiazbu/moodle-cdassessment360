@@ -1,0 +1,29 @@
+#page-mod-cdassessment360-view .cd360-intro {
+    padding: 1.25rem 1.5rem;
+    border-inline-start: .35rem solid var(--primary, #245688);
+    border-radius: .5rem;
+    background: var(--light, #f3f6f9);
+}
+
+#page-mod-cdassessment360-view .cd360-tools {
+    display: flex;
+    flex-wrap: wrap;
+    gap: .5rem;
+}
+
+#page-mod-cdassessment360-view .cd360-editor {
+    border: 1px solid var(--gray-400, #ced4da);
+    border-radius: .5rem;
+    padding: 1rem;
+}
+
+#page-mod-cdassessment360-view .cd360-editor summary {
+    font-size: 1.15rem;
+    font-weight: 600;
+}
+
+#page-mod-cdassessment360-view .cd360-design {
+    margin: 1rem 0;
+    padding: 1rem;
+    background: var(--light, #f3f6f9);
+}
