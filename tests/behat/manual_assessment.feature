@@ -73,7 +73,8 @@ Feature: Close a teacher assessment against a versioned rubric
     And I press "Open assessment"
     Then I should see "Teacher grade: 100.00 / 100"
     And I should see "Gradebook column: Oral presentation"
-    And I should see "Grades awaiting issue in this round: 1"
+    And I follow "Grades awaiting issue in this round: 1"
+    Then I should see "Gradebook column: Oral presentation"
     And I capture the "grade-preview" pilot screen
     When I press "Send grade to the gradebook"
     Then I should see "Grade sent to the gradebook."

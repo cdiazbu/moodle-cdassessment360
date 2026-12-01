@@ -81,6 +81,8 @@ final class ai_proposals_test extends \advanced_testcase {
         $reviewed = $service->publish($base, ['Reviewed measurements'], [$items[0]['levels']]);
         self::assertNotEquals($base, $reviewed);
         $this->assert_error('invaliddraft', fn() => rubric_designer::decode('[{"name":"X","levels":[1,2,3]}]', 1));
+        $emptyrow = ['name' => '', 'levels' => ['', '', '']];
+        $this->assert_error('invaliddraft', fn() => rubric_designer::decode(json_encode([$items[0], $emptyrow]), 2));
         set_config('enableai', 0, 'mod_cdassessment360');
         $this->assert_error('aidisabled', fn() => rubric_designer::draft($context, 'Trial', 1));
     }

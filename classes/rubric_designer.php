@@ -112,9 +112,13 @@ final class rubric_designer {
             $levels[] = $item->levels;
         }
         try {
-            return manual_assessment::normalize($names, $levels);
+            $criteria = manual_assessment::normalize($names, $levels);
         } catch (\moodle_exception $e) {
             throw new \moodle_exception('invaliddraft', 'mod_cdassessment360');
         }
+        if (count($criteria) !== $count) {
+            throw new \moodle_exception('invaliddraft', 'mod_cdassessment360');
+        }
+        return $criteria;
     }
 }
