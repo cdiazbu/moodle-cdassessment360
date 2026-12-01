@@ -232,9 +232,9 @@ jobs:
           (github.event_name == 'push' && github.ref == 'refs/heads/feat/peer-evidence-pilot'))
         timeout-minutes: 18
         run: |
-          docker run -d --name rubric-model -p 127.0.0.1:11434:11434 ollama/ollama@sha256:ceaad0844eda02ddc59d9b40551de7264a564ba7a16a90e241d1c582f0df992d
-          trap 'docker rm -f rubric-model' EXIT
-          curl --retry 10 --retry-connrefused --retry-delay 2 -fsS http://127.0.0.1:11434/api/version
-          docker exec rubric-model ollama pull qwen2.5:7b
+          docker run -d --name rubric-model -e OLLAMA_CONTEXT_LENGTH=4096 -p 127.0.0.1:11434:11434 ollama/ollama@sha256:ceaad0844eda02ddc59d9b40551de7264a564ba7a16a90e241d1c582f0df992d
+          trap 'docker logs --tail 25 rubric-model; docker rm -f rubric-model' EXIT
+          curl --retry 15 --retry-all-errors --retry-delay 2 -fsS http://127.0.0.1:11434/api/version
+          curl -fsS --max-time 480 http://127.0.0.1:11434/api/pull -d '{"model":"qwen2.5:7b","stream":false}' | jq -e '.status == "success"'
           curl -fsS http://127.0.0.1:11434/api/tags | jq -e '.models[] | select(.name=="qwen2.5:7b" and .digest=="845dbda0ea48ed749caafd9e6037047aa19acfcfd82e704d7ca97d631a0b697e")'
           php plugin/.github/qa/ai-pilot.inc
