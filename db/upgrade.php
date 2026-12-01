@@ -191,5 +191,13 @@ function xmldb_cdassessment360_upgrade($oldversion): bool {
         }
         upgrade_mod_savepoint(true, 2026120102, 'cdassessment360');
     }
+    if ($oldversion < 2026120103) {
+        $table = new xmldb_table('cdassessment360_peer');
+        $field = new xmldb_field('excerpt', XMLDB_TYPE_TEXT, null, null, null, null, null, 'contribution');
+        if (!$manager->field_exists($table, $field)) {
+            $manager->add_field($table, $field);
+        }
+        upgrade_mod_savepoint(true, 2026120103, 'cdassessment360');
+    }
     return true;
 }

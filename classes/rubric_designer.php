@@ -86,7 +86,15 @@ final class rubric_designer {
      * @return array Normalised criteria
      */
     public static function decode(string $raw, int $count): array {
-        $items = strlen($raw) <= 48000 ? json_decode($raw, false, 6) : null;
+        if (strlen($raw) > 48000) {
+            throw new \moodle_exception('invaliddraft', 'mod_cdassessment360');
+        }
+        // Some providers wrap valid JSON in a single Markdown code block.
+        $raw = trim($raw);
+        if (preg_match('/\A\x60{3}(?:json)?\s*\n(.*)\n\x60{3}\z/is', $raw, $matches)) {
+            $raw = $matches[1];
+        }
+        $items = json_decode($raw, false, 6);
         if (!is_array($items) || count($items) !== $count || $count < 1 || $count > manual_assessment::ROWS) {
             throw new \moodle_exception('invaliddraft', 'mod_cdassessment360');
         }

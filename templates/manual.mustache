@@ -20,6 +20,12 @@
 <section class="cd360-intro mb-3">
     <h2 class="h4">{{#str}} workspace, mod_cdassessment360 {{/str}}</h2>
     <p>{{#canedit}}{{#str}} teacherpath, mod_cdassessment360 {{/str}}{{/canedit}}{{^canedit}}{{#str}} learnerpath, mod_cdassessment360 {{/str}}{{/canedit}}</p>
+    {{#hasactions}}
+    <nav aria-label="{{#str}} nextactions, mod_cdassessment360 {{/str}}">
+        <h3 class="h5">{{#str}} nextactions, mod_cdassessment360 {{/str}}</h3>
+        <ul>{{#actions}}<li><a href="{{href}}">{{label}}</a></li>{{/actions}}</ul>
+    </nav>
+    {{/hasactions}}
     {{#designerurl}}<a class="btn btn-primary mb-2" href="{{designerurl}}">{{#str}} designlink, mod_cdassessment360 {{/str}}</a>{{/designerurl}}
     {{#assignmenturl}}<p><a class="btn btn-outline-secondary" href="{{assignmenturl}}">{{#str}} linkedassignment, mod_cdassessment360 {{/str}} · {{assignmentname}}</a></p>{{/assignmenturl}}
     {{#version}}<p class="mb-0 font-weight-bold">{{version}}</p>{{/version}}
@@ -92,7 +98,7 @@
 {{/version}}
 {{/canedit}}
 {{#canevaluate}}
-<h2>{{#str}} evaluate, mod_cdassessment360 {{/str}}</h2>
+<h2 id="cd360-evaluate">{{#str}} evaluate, mod_cdassessment360 {{/str}}</h2>
 <form method="get" action="{{url}}" class="mb-3">
     <input type="hidden" name="id" value="{{cmid}}">
     <label for="assessment-subject">{{#str}} choose, mod_cdassessment360 {{/str}}</label>
@@ -123,7 +129,7 @@
 {{/isevaluating}}
 {{/canevaluate}}
 {{#isselfevaluating}}
-<h2>{{#str}} selfassessment, mod_cdassessment360 {{/str}}</h2>
+<h2 id="cd360-self">{{#str}} selfassessment, mod_cdassessment360 {{/str}}</h2>
 <p>{{#str}} selfinstructions, mod_cdassessment360 {{/str}}</p>
 <form method="post" action="{{url}}" class="mb-4">
     <input type="hidden" name="sesskey" value="{{sesskey}}">
@@ -150,12 +156,12 @@
 {{#hashistory}}
 <h2>{{#str}} history, mod_cdassessment360 {{/str}}</h2>
 {{#history}}
-<h3>{{label}}</h3>
+<h3 id="result-{{id}}">{{label}}</h3>
 <p>{{status}}</p>
 <dl>
     {{#items}}<dt>{{name}}</dt><dd>{{descriptor}}</dd>{{/items}}
 </dl>
-{{#preview}}<p>{{preview}}</p>{{/preview}}
+{{#preview}}<p>{{preview}} · {{#str}} gradecolumn, mod_cdassessment360 {{/str}} {{gradecolumn}}</p>{{/preview}}
 {{#issued}}<p>{{#str}} gradeissued, mod_cdassessment360 {{/str}}</p>{{/issued}}
 {{#canissue}}
 <form method="post" action="{{url}}" class="mb-3">

@@ -54,9 +54,16 @@ final class peer_allocations {
      * @param int $reviewerid Reviewing student
      * @param int $subjectid Assessed student
      * @param bool $contribution Assess an individual contribution within a shared group
+     * @param string $excerpt Teacher-selected plain text shown with this allocation
      * @return int Allocation ID
      */
-    public function assign(int $rubricid, int $reviewerid, int $subjectid, bool $contribution = false): int {
+    public function assign(
+        int $rubricid,
+        int $reviewerid,
+        int $subjectid,
+        bool $contribution = false,
+        string $excerpt = '',
+    ): int {
         global $DB;
         require_capability('mod/cdassessment360:evaluate', $this->context);
         $cm = $this->course_module();
@@ -81,11 +88,23 @@ final class peer_allocations {
                 'assessmentid' => $cm->instance, 'rubricid' => $rubricid,
                 'evaluatorid' => $reviewerid, 'subjectid' => $subjectid, 'contribution' => (int)$contribution,
             ];
-            $existing = $DB->get_record('cdassessment360_peer', $key, 'id');
+            $excerpt = trim($excerpt);
+            if (\core_text::strlen($excerpt) > 8000) {
+                throw new moodle_exception('excerpttoolong', 'mod_cdassessment360');
+            }
+            $existing = $DB->get_record('cdassessment360_peer', $key, 'id, excerpt');
             if ($existing) {
+                if ($excerpt !== '' && $excerpt !== $existing->excerpt) {
+                    if ($DB->record_exists('cdassessment360_peerevent', ['peerid' => $existing->id])) {
+                        throw new moodle_exception('excerptlocked', 'mod_cdassessment360');
+                    }
+                    $DB->set_field('cdassessment360_peer', 'excerpt', $excerpt, ['id' => $existing->id]);
+                }
                 return (int)$existing->id;
             }
-            return $DB->insert_record('cdassessment360_peer', (object)($key + ['timecreated' => time()]));
+            return $DB->insert_record('cdassessment360_peer', (object)($key + [
+                'timecreated' => time(), 'excerpt' => $excerpt === '' ? null : $excerpt,
+            ]));
         } finally {
             $lock->release();
         }
@@ -147,6 +166,36 @@ final class peer_allocations {
         return array_filter($records, fn($record) =>
             is_enrolled($this->context, (int)$record->subjectid, 'mod/cdassessment360:besubject', true)
             && $this->in_same_group($cm, (int)$USER->id, (int)$record->subjectid, (bool)$record->contribution));
+    }
+
+    /**
+     * Find the first accessible review awaiting this user's action.
+     *
+     * @param bool $teacher Look for a submission to moderate
+     * @return int Allocation id, or zero when there is no pending review
+     */
+    public function next_review(bool $teacher): int {
+        global $DB;
+        $allocations = $teacher ? $this->teaching_allocations() : $this->reviewer_allocations();
+        if (!$allocations) {
+            return 0;
+        }
+        [$insql, $params] = $DB->get_in_or_equal(array_keys($allocations));
+        $states = $DB->get_records_sql_menu(
+            "SELECT e.peerid, e.state
+               FROM {cdassessment360_peerevent} e
+              WHERE e.peerid $insql
+                AND NOT EXISTS (SELECT 1 FROM {cdassessment360_peerevent} newer
+                                 WHERE newer.peerid = e.peerid AND newer.revision > e.revision)",
+            $params,
+        );
+        foreach ($allocations as $allocation) {
+            $state = (int)($states[$allocation->id] ?? 0);
+            if ($teacher ? $state === peer_reviews::SUBMITTED : in_array($state, [0, peer_reviews::RETURNED], true)) {
+                return (int)$allocation->id;
+            }
+        }
+        return 0;
     }
 
     /**

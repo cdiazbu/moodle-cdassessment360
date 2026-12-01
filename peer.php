@@ -55,6 +55,7 @@ if (data_submitted()) {
                 required_param('reviewer', PARAM_INT),
                 required_param('recipient', PARAM_INT),
                 optional_param('contribution', false, PARAM_BOOL),
+                optional_param('excerpt', '', PARAM_RAW_TRIMMED),
             );
             redirect($url, get_string('peerassigned', 'mod_cdassessment360'));
         }
@@ -92,6 +93,7 @@ $rubric = $manual->current_rubric();
 $focuslabel = static fn(bool $contribution): string =>
     get_string($contribution ? 'peercontribution' : 'peerindividual', 'mod_cdassessment360');
 $reviewfocus = '';
+$excerpt = '';
 $students = [];
 $allocations = [];
 $recipients = [];
@@ -103,6 +105,7 @@ if ($teacher && $rubric) {
         $focus = $focuslabel((bool)$allocation->contribution);
         if ((int)$allocation->id === $reviewid) {
             $reviewfocus = $focus;
+            $excerpt = $allocation->excerpt;
         }
         if (isset($students[$allocation->evaluatorid], $students[$allocation->subjectid])) {
             $allocations[] = [
@@ -118,6 +121,7 @@ if ($teacher && $rubric) {
         $focus = $focuslabel((bool)$allocation->contribution);
         if ((int)$allocation->id === $reviewid) {
             $reviewfocus = $focus;
+            $excerpt = $allocation->excerpt;
         }
         $user = \core_user::get_user($allocation->subjectid, '*', MUST_EXIST);
         $recipients[] = [
@@ -194,6 +198,8 @@ echo $OUTPUT->render_from_template('mod_cdassessment360/peer_allocations', [
     'revision' => $latest->revision ?? 0,
     'showreview' => (bool)$reviewid,
     'reviewfocus' => $reviewfocus,
+    'excerpt' => $excerpt,
+    'hasexcerpt' => $excerpt !== null && $excerpt !== '',
     'timeline' => $timeline,
     'showform' => (bool)$formcriteria,
     'formcriteria' => $formcriteria,

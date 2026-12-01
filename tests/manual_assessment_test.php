@@ -345,7 +345,7 @@ final class manual_assessment_test extends advanced_testcase {
         $service = new peer_allocations($context);
         $this->setUser($teacher);
         $version = $manual->publish(0, ['Argument'], [['Missing', 'Partial', 'Supported']]);
-        $assignment = $service->assign($version, (int)$student->id, (int)$recipient->id);
+        $assignment = $service->assign($version, (int)$student->id, (int)$recipient->id, false, 'Reviewed work.');
         self::assertSame($assignment, $service->assign($version, (int)$student->id, (int)$recipient->id));
         self::assertArrayHasKey($assignment, $service->teaching_allocations());
         $this->setUser($recipient);
@@ -354,6 +354,8 @@ final class manual_assessment_test extends advanced_testcase {
         self::assertSame([(int)$context->id], array_map('intval', $contexts));
         $this->setUser($student);
         self::assertArrayHasKey($recipient->id, $service->my_recipients());
+        self::assertSame('Reviewed work.', $service->reviewer_allocations()[$assignment]->excerpt);
+        self::assertSame($assignment, $service->next_review(false));
         $this->setUser($teacher);
         $second = $manual->publish($version, ['Evidence'], [['None', 'Some', 'Strong']]);
         $this->setUser($student);

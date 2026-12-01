@@ -186,7 +186,7 @@ jobs:
           PHP
           mv moodle/mod/cdassessment360 "$staging/moderation"
           # Upgrade the exact candidate already distributed to testers before installing the new ZIP.
-          candidate=87b09b3fe38ac576eba47078bc8193d21a3d3845
+          candidate=0a620c2121861b506105546a9cd142aa1098ed98
           git -C plugin fetch --depth=1 origin "$candidate"
           mkdir moodle/mod/cdassessment360
           git -C plugin archive "$candidate" -- ':(top,glob)*.php' backup classes db lang templates |
@@ -222,3 +222,13 @@ jobs:
           PHP
           php plugin/.github/qa/site.inc upgraded
           php moodle/admin/cli/check_database_schema.php
+      - name: Pilot three fictional briefs with a local model through Moodle
+        if: success() && github.event_name == 'push' && github.ref == 'refs/heads/feat/peer-evidence-pilot' && matrix.db == 'mariadb'
+        timeout-minutes: 18
+        run: |
+          docker run -d --name rubric-model -p 127.0.0.1:11434:11434 ollama/ollama@sha256:ceaad0844eda02ddc59d9b40551de7264a564ba7a16a90e241d1c582f0df992d
+          trap 'docker rm -f rubric-model' EXIT
+          curl --retry 10 --retry-connrefused --retry-delay 2 -fsS http://127.0.0.1:11434/api/version
+          docker exec rubric-model ollama pull qwen2.5:7b
+          curl -fsS http://127.0.0.1:11434/api/tags | jq -e '.models[] | select(.name=="qwen2.5:7b" and .digest=="845dbda0ea48ed749caafd9e6037047aa19acfcfd82e704d7ca97d631a0b697e")'
+          php plugin/.github/qa/ai-pilot.inc
