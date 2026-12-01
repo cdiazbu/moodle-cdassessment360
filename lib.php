@@ -30,7 +30,7 @@
  */
 function cdassessment360_supports($feature) {
     return match ($feature) {
-        FEATURE_MOD_INTRO, FEATURE_GROUPS, FEATURE_GROUPINGS, FEATURE_BACKUP_MOODLE2 => true,
+        FEATURE_GRADE_HAS_GRADE, FEATURE_MOD_INTRO, FEATURE_GROUPS, FEATURE_GROUPINGS, FEATURE_BACKUP_MOODLE2 => true,
         default => null,
     };
 }
@@ -57,7 +57,10 @@ function cdassessment360_update_instance($data): bool {
     global $DB;
     $data->id = $data->instance;
     $data->timemodified = time();
-    return $DB->update_record('cdassessment360', $data);
+    $updated = $DB->update_record('cdassessment360', $data);
+    $activity = $DB->get_record('cdassessment360', ['id' => $data->id], '*', MUST_EXIST);
+    cdassessment360_grade_item_update($activity);
+    return $updated;
 }
 
 /**
@@ -91,6 +94,14 @@ function cdassessment360_delete_instance($id): bool {
             $DB->delete_records('cdassessment360_team', ['assessmentid' => $id]);
             $DB->delete_records('cdassessment360_result', ['assessmentid' => $id]);
             $DB->delete_records('cdassessment360_rubric', ['assessmentid' => $id]);
+            $activity = $DB->get_record('cdassessment360', ['id' => $id], '*', MUST_EXIST);
+            if (\mod_cdassessment360\gradebook::item($activity)) {
+                $source = 'mod/cdassessment360';
+                $status = grade_update($source, $activity->course, 'mod', 'cdassessment360', $id, 0, null, ['deleted' => 1]);
+                if ($status !== GRADE_UPDATE_OK) {
+                    throw new moodle_exception('gradefailed', 'mod_cdassessment360');
+                }
+            }
             $DB->delete_records('cdassessment360', ['id' => $id]);
             $transaction->allow_commit();
         } catch (Throwable $exception) {
@@ -128,4 +139,58 @@ function cdassessment360_pluginfile($course, $cm, $context, $filearea, $args, $f
     }
     \core\session\manager::write_close();
     send_stored_file($file, 0, 0, true, ['cacheability' => 'private'] + $options);
+}
+
+/**
+ * Synchronise the name of an existing grade item.
+ *
+ * @param stdClass $activity Activity instance
+ */
+function cdassessment360_grade_item_update(stdClass $activity): void {
+    if (\mod_cdassessment360\gradebook::item($activity)) {
+        $details = ['itemname' => $activity->name];
+        grade_update('mod/cdassessment360', $activity->course, 'mod', 'cdassessment360', $activity->id, 0, null, $details);
+    }
+}
+
+/**
+ * Restore the most recent explicitly issued grade for each requested participant.
+ *
+ * @param stdClass $activity Activity instance
+ * @param int $userid Participant, or zero for all
+ */
+function cdassessment360_update_grades(stdClass $activity, int $userid = 0): void {
+    global $DB;
+    $factory = \core\lock\lock_config::get_lock_factory('mod_cdassessment360');
+    $lock = $factory->get_lock((string)$activity->id, 10);
+    if (!$lock) {
+        throw new moodle_exception('busy', 'mod_cdassessment360');
+    }
+    try {
+        $filter = $userid ? ' AND r.subjectid = :subject' : '';
+        $params = ['id' => $activity->id] + ($userid ? ['subject' => $userid] : []);
+        $records = $DB->get_records_sql(
+            "SELECT r.id, r.subjectid, r.selections FROM {cdassessment360_result} r
+               JOIN {cdassessment360_rubric} v ON v.id = r.rubricid
+              WHERE r.assessmentid = :id AND r.gradeissued > 0 $filter
+           ORDER BY r.subjectid, v.revision DESC, v.roundno DESC",
+            $params,
+        );
+        $last = 0;
+        foreach ($records as $record) {
+            if ($last == $record->subjectid) {
+                continue;
+            }
+            $last = $record->subjectid;
+            try {
+                \mod_cdassessment360\gradebook::send($activity, $last, $record->selections);
+            } catch (moodle_exception $exception) {
+                if ($exception->errorcode !== 'gradeprotected') {
+                    throw $exception;
+                }
+            }
+        }
+    } finally {
+        $lock->release();
+    }
 }

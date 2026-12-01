@@ -89,12 +89,12 @@ final class team_products {
             $params['itemid'] = $itemid;
         }
         return $DB->get_records_sql(
-            "SELECT t.id, t.groupid, t.rubricid, t.selections, t.published, r.revision, r.definition
+            "SELECT t.id, t.groupid, t.rubricid, t.selections, t.published, r.revision, r.roundno, r.definition
                FROM {cdassessment360_team} t
                JOIN {course_modules} cm ON cm.instance = t.assessmentid AND cm.id = :cmid
                JOIN {cdassessment360_rubric} r ON r.id = t.rubricid AND r.assessmentid = t.assessmentid
               WHERE t.groupid $insql $conditions
-           ORDER BY r.revision DESC, t.id",
+           ORDER BY r.revision DESC, r.roundno DESC, t.id",
             $params,
         );
     }

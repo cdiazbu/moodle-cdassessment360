@@ -24,6 +24,7 @@
 
 require_once(__DIR__ . '/../../config.php');
 
+use mod_cdassessment360\gradebook;
 use mod_cdassessment360\manual_assessment;
 
 $id = required_param('id', PARAM_INT);
@@ -44,6 +45,15 @@ if (data_submitted()) {
     require_sesskey();
     $action = required_param('action', PARAM_ALPHA);
     try {
+        if ($action === 'newround') {
+            $service->next_round(required_param('rubricid', PARAM_INT));
+            redirect($url);
+        }
+        if ($action === 'issuegrade') {
+            $service->issue_grade($subject, required_param('resultid', PARAM_INT));
+            $url->param('subject', $subject);
+            redirect($url, get_string('gradeissued', 'mod_cdassessment360'));
+        }
         if ($action === 'publish') {
             $names = optional_param_array('names', [], PARAM_TEXT);
             $levels = [];
@@ -144,7 +154,7 @@ if ($canevaluate) {
         $results = $service->history($subject);
         foreach ($results as $result) {
             $alreadyclosed = $alreadyclosed || (
-                (int)$result->revision === (int)$rubric->revision && (int)$result->perspective === manual_assessment::TEACHER
+                (int)$result->rubricid === (int)$rubric->id && (int)$result->perspective === manual_assessment::TEACHER
             );
         }
         if (!$alreadyclosed) {
@@ -176,6 +186,7 @@ if ($canself && !$canevaluate && !$canedit) {
         }
     }
 }
+$latestpublished = true;
 foreach ($results as $result) {
     $definitions = json_decode($result->definition, true, flags: JSON_THROW_ON_ERROR);
     $selections = json_decode($result->selections, true, flags: JSON_THROW_ON_ERROR);
@@ -187,12 +198,21 @@ foreach ($results as $result) {
     $published = (int)$result->state === manual_assessment::PUBLISHED;
     $label = $teacher ? ($published ? 'publishedteacher' : 'closedteacher') : 'selfsubmitted';
     $history[] = [
-        'label' => get_string('versionlabel', 'mod_cdassessment360', $result->revision),
+        'label' => manual_assessment::round_label($result->revision, $result->roundno),
         'status' => get_string($label, 'mod_cdassessment360'),
         'items' => $items,
         'id' => $result->id,
+        'preview' => $teacher && $published
+            ? get_string('gradepreview', 'mod_cdassessment360', format_float(gradebook::mark($result->selections), 2))
+            : '',
+        'issued' => (bool)$result->gradeissued,
+        'canissue' => $teacher && $published && $latestpublished && !$result->gradeissued && $canevaluate
+            && has_capability('moodle/grade:edit', $context),
         'canrelease' => $canevaluate && $teacher && !$published,
     ];
+    if ($teacher && $published) {
+        $latestpublished = false;
+    }
 }
 
 $teamurl = new moodle_url('/mod/cdassessment360/team.php', ['id' => $cm->id]);
@@ -204,7 +224,7 @@ echo $OUTPUT->render_from_template('mod_cdassessment360/manual', [
     'sesskey' => sesskey(),
     'subject' => $subject,
     'rubricid' => $rubric->id ?? 0,
-    'version' => $rubric ? get_string('versionlabel', 'mod_cdassessment360', $rubric->revision) : '',
+    'version' => $rubric ? manual_assessment::round_label($rubric->revision, $rubric->roundno) : '',
     'canedit' => $canedit,
     'aiurl' => $canevaluate && $activity->enableai && get_config('mod_cdassessment360', 'enableai')
         ? (new moodle_url('/mod/cdassessment360/ai.php', ['id' => $cm->id]))->out(false) : '',

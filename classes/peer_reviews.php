@@ -174,12 +174,13 @@ final class peer_reviews {
         foreach ($results as $result) {
             $criteria = json_decode($result->definition, true, flags: JSON_THROW_ON_ERROR);
             $anonymous[] = [
-                'revision' => (int)$result->revision,
+                'revision' => (int)$result->revision, 'roundno' => (int)$result->roundno,
                 'contribution' => (bool)$result->contribution,
                 'items' => self::selected_descriptors($criteria, $result->selections),
             ];
         }
-        usort($anonymous, static fn(array $a, array $b): int => $b['revision'] <=> $a['revision'] ?: $a['items'] <=> $b['items']);
+        usort($anonymous, static fn(array $a, array $b): int =>
+            [$b['revision'], $b['roundno']] <=> [$a['revision'], $a['roundno']] ?: $a['items'] <=> $b['items']);
         return $anonymous;
     }
 
@@ -198,7 +199,7 @@ final class peer_reviews {
         }
         $contextid = $this->context->instanceid;
         $rows = $DB->get_records_sql(
-            'SELECT decision.id, p.contribution, v.id AS rubricid, v.revision, v.definition, submitted.selections
+            'SELECT decision.id, p.contribution, v.id AS rubricid, v.revision, v.roundno, v.definition, submitted.selections
                FROM {cdassessment360_peer} p
                JOIN {course_modules} cm ON cm.instance = p.assessmentid AND cm.id = :cmid
                JOIN {cdassessment360_rubric} v ON v.id = p.rubricid AND v.assessmentid = p.assessmentid

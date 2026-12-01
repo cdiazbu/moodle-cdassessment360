@@ -35,10 +35,11 @@ class backup_cdassessment360_activity_structure_step extends backup_activity_str
         $activity = new backup_nested_element('cdassessment360', ['id'], ['name', 'intro', 'introformat',
             'timecreated', 'timemodified']);
         $rubrics = new backup_nested_element('rubrics');
-        $rubric = new backup_nested_element('rubric', ['id'], ['revision', 'definition', 'timecreated']);
+        $rubric = new backup_nested_element('rubric', ['id'], ['revision', 'roundno', 'definition', 'timecreated']);
         $results = new backup_nested_element('results');
         $result = new backup_nested_element('result', ['id'], [
-            'subjectid', 'evaluatorid', 'selections', 'perspective', 'state', 'editrevision', 'timecreated',
+            'gradeissued', 'gradeissuer', 'subjectid', 'evaluatorid',
+            'selections', 'perspective', 'state', 'editrevision', 'timecreated',
         ]);
         $runs = new backup_nested_element('airuns');
         $run = new backup_nested_element('airun', ['id'], [
@@ -76,6 +77,7 @@ class backup_cdassessment360_activity_structure_step extends backup_activity_str
             $team->annotate_ids('user', 'evaluatorid');
             $team->annotate_files('mod_cdassessment360', 'evidence', 'id');
             $result->set_source_table('cdassessment360_result', ['rubricid' => backup::VAR_PARENTID]);
+            $result->annotate_ids('user', 'gradeissuer');
             $result->annotate_ids('user', 'subjectid');
             $result->annotate_ids('user', 'evaluatorid');
             $allocation->set_source_table('cdassessment360_peer', ['rubricid' => backup::VAR_PARENTID]);

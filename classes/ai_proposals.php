@@ -129,7 +129,7 @@ final class ai_proposals {
     public function history(): array {
         global $DB, $USER;
         return $DB->get_records_sql(
-            'SELECT a.*, r.revision, r.definition
+            'SELECT a.*, r.revision, r.roundno, r.definition
                FROM {cdassessment360_airun} a
                JOIN {cdassessment360_rubric} r ON r.id = a.rubricid AND r.assessmentid = a.assessmentid
               WHERE a.assessmentid = :activity AND a.ownerid = :owner

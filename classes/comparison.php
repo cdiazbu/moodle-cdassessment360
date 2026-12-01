@@ -86,7 +86,8 @@ final class comparison {
             unset($row);
         }
         unset($version);
-        uasort($versions, static fn(array $a, array $b): int => $b['revision'] <=> $a['revision']);
+        uasort($versions, static fn(array $a, array $b): int =>
+            [$b['revision'], $b['roundno']] <=> [$a['revision'], $a['roundno']]);
         return $versions;
     }
 
@@ -104,6 +105,6 @@ final class comparison {
                 'peer' => ['sum' => 0, 'count' => 0], 'contribution' => ['sum' => 0, 'count' => 0],
             ];
         }
-        return ['revision' => (int)$record->revision, 'rows' => $rows];
+        return ['revision' => (int)$record->revision, 'roundno' => (int)$record->roundno, 'rows' => $rows];
     }
 }

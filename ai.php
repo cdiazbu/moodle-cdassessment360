@@ -91,7 +91,7 @@ foreach ($service->history() as $run) {
     }
     $status = $run->status === 'pending' && time() - $run->timecreated > HOURSECS ? 'aiinterrupted' : $run->status;
     $runs[] = [
-        'runid' => $run->id, 'version' => get_string('versionlabel', 'mod_cdassessment360', $run->revision),
+        'runid' => $run->id, 'version' => manual_assessment::round_label($run->revision, $run->roundno),
         'when' => userdate($run->timecreated), 'status' => get_string($status, 'mod_cdassessment360'), 'items' => $items,
         'hasitems' => (bool)$items,
     ];

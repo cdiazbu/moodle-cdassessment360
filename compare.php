@@ -24,6 +24,7 @@
 
 require_once(__DIR__ . '/../../config.php');
 
+use mod_cdassessment360\manual_assessment;
 use mod_cdassessment360\comparison;
 
 $id = required_param('id', PARAM_INT);
@@ -76,7 +77,7 @@ foreach ($versions as $version) {
             ),
         ];
     }
-    $tables[] = ['caption' => get_string('versionlabel', 'mod_cdassessment360', $version['revision']), 'rows' => $rows];
+    $tables[] = ['caption' => manual_assessment::round_label($version['revision'], $version['roundno']), 'rows' => $rows];
 }
 echo $OUTPUT->header();
 echo $OUTPUT->heading(get_string('comparetitle', 'mod_cdassessment360') . ' · ' . s(fullname(core_user::get_user($subjectid))));

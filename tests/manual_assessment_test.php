@@ -34,6 +34,7 @@ use moodle_exception;
  * Covers the first manual evaluation flow through the activity service.
  *
  * @covers \mod_cdassessment360\manual_assessment
+ * @covers \mod_cdassessment360\gradebook
  * @covers \mod_cdassessment360\comparison
  * @covers \mod_cdassessment360\peer_allocations
  * @covers \mod_cdassessment360\team_products
@@ -41,6 +42,104 @@ use moodle_exception;
  * @covers \mod_cdassessment360\privacy\provider
  */
 final class manual_assessment_test extends advanced_testcase {
+    /**
+     * A new round preserves history. Repeated publication is safe and respects manual grade protection.
+     */
+    public function test_round_grade_and_privacy(): void {
+        global $DB;
+        $this->resetAfterTest();
+        $this->preventResetByRollback();
+        [$course, $teacher, $student, $context, $manual] = $this->scenario();
+        $activity = $DB->get_record('cdassessment360', ['course' => $course->id], '*', MUST_EXIST);
+        $this->setUser($teacher);
+        $first = $manual->publish(0, ['Argument'], [['Missing', 'Partial', 'Supported']]);
+        $result = $manual->close($first, $student->id, [0]);
+        $manual->release($student->id, $result);
+        self::assertFalse(gradebook::item($activity));
+        $manual->issue_grade($student->id, $result);
+        $item = gradebook::item($activity);
+        $scope = ['itemid' => $item->id, 'userid' => $student->id];
+        $historycount = $DB->count_records('grade_grades_history', $scope);
+        $manual->issue_grade($student->id, $result);
+        self::assertSame($historycount, $DB->count_records('grade_grades_history', $scope));
+        self::assertSame(0.0, (float)\grade_grade::fetch($scope)->rawgrade);
+        $round = $manual->next_round($first);
+        self::assertSame($round, $manual->next_round($first));
+        $second = $manual->close($round, $student->id, [2]);
+        $manual->release($student->id, $second);
+        self::assertCount(2, $manual->history($student->id));
+        $versions = comparison::for_subject($context, $student->id);
+        self::assertSame([$round, $first], array_keys($versions));
+        self::assertEquals(0, $versions[$first]['rows'][0]['teacher']['level']);
+        self::assertEquals(2, $versions[$round]['rows'][0]['teacher']['level']);
+        cdassessment360_update_grades($activity, $student->id);
+        self::assertEquals(0, \grade_grade::fetch($scope)->rawgrade);
+        $grader = $this->getDataGenerator()->create_user();
+        $this->getDataGenerator()->enrol_user($grader->id, $course->id, 'editingteacher');
+        $this->setUser($grader);
+        foreach (['itemlock', 'gradelock', 'override'] as $condition) {
+            $grade = \grade_grade::fetch($scope);
+            if ($condition === 'override') {
+                $grade->overridden = time();
+                $grade->finalgrade = 73;
+                $grade->update();
+            } else {
+                $target = $condition === 'itemlock' ? $item : $grade;
+                $target->locked = time();
+                $target->update();
+            }
+            try {
+                $manual->issue_grade($student->id, $second);
+                self::fail('Protected grade was accepted');
+            } catch (moodle_exception $exception) {
+                self::assertSame('gradeprotected', $exception->errorcode);
+            }
+            self::assertEquals(0, $DB->get_field('cdassessment360_result', 'gradeissued', ['id' => $second]));
+            self::assertEquals(0, \grade_grade::fetch($scope)->rawgrade);
+            if ($condition === 'override') {
+                self::assertEquals(73, \grade_grade::fetch($scope)->finalgrade);
+                $grade->overridden = 0;
+                $grade->update();
+            } else {
+                $target->locked = 0;
+                $target->update();
+            }
+        }
+        $manual->issue_grade($student->id, $second);
+        self::assertEquals(100, \grade_grade::fetch($scope)->rawgrade);
+        $contexts = provider::get_contexts_for_userid($grader->id)->get_contextids();
+        self::assertContains((int)$context->id, array_map('intval', $contexts));
+        $list = new approved_contextlist($grader, 'mod_cdassessment360', [$context->id]);
+        provider::export_user_data($list);
+        $path = [get_string('history', 'mod_cdassessment360'), (string)$second];
+        $export = \core_privacy\local\request\writer::with_context($context)->get_data($path);
+        self::assertTrue($export->issuedbyme);
+        self::assertEquals(2, $export->round);
+        provider::delete_data_for_user($list);
+        self::assertNull($DB->get_field('cdassessment360_result', 'gradeissuer', ['id' => $second]));
+        self::assertEquals(100, \grade_grade::fetch($scope)->rawgrade);
+        try {
+            $manual->issue_grade($student->id, $result);
+            self::fail('An earlier result replaced the current mark');
+        } catch (moodle_exception $exception) {
+            self::assertSame('gradestale', $exception->errorcode);
+        }
+        $this->setUser($student);
+        try {
+            $manual->issue_grade($student->id, $second);
+            self::fail('Participant sent a grade');
+        } catch (\required_capability_exception $exception) {
+            self::assertEquals(100, \grade_grade::fetch($scope)->rawgrade);
+        }
+        provider::delete_data_for_user(new approved_contextlist($student, 'mod_cdassessment360', [$context->id]));
+        $corelist = new approved_contextlist($student, 'core_grades', [$context->get_course_context()->id]);
+        \core_grades\privacy\provider::delete_data_for_user($corelist);
+        cdassessment360_update_grades($activity, $student->id);
+        self::assertFalse($DB->record_exists('cdassessment360_result', ['subjectid' => $student->id]));
+        self::assertFalse($DB->record_exists('grade_grades', $scope));
+        self::assertFalse($DB->record_exists('grade_grades_history', $scope));
+    }
+
     /**
      * Verify immutable history, an idempotent retry and two separate contexts.
      */
@@ -119,11 +218,22 @@ final class manual_assessment_test extends advanced_testcase {
         [$course, $teacher, $student, $context, $service] = $this->scenario();
         $this->setUser($teacher);
         $version = $service->publish(0, ['Argument'], [['Missing', 'Partial', 'Supported']]);
-        $service->close($version, (int)$student->id, [2]);
+        $round = $service->next_round($version);
+        $result = $service->close($round, (int)$student->id, [2]);
+        $service->release($student->id, $result);
+        $service->issue_grade($student->id, $result);
         $this->setAdminUser();
         $copy = duplicate_module($course, get_fast_modinfo($course)->get_cm($context->instanceid));
         $copiedservice = new manual_assessment(context_module::instance($copy->id));
         self::assertSame($service->current_rubric()->definition, $copiedservice->current_rubric()->definition);
+        self::assertEquals(2, $copiedservice->current_rubric()->roundno);
+        $copyactivity = $DB->get_record('cdassessment360', ['id' => $copy->instance]);
+        $item = gradebook::item($copyactivity);
+        if ($item) {
+            // Moodle can initialise empty grade rows for students already enrolled in this course.
+            $graded = 'itemid = :item AND (rawgrade IS NOT NULL OR finalgrade IS NOT NULL OR feedback IS NOT NULL)';
+            self::assertFalse($DB->record_exists_select('grade_grades', $graded, ['item' => $item->id]));
+        }
         self::assertNotEquals($version, $copiedservice->current_rubric()->id);
         self::assertFalse($DB->record_exists('cdassessment360_result', ['assessmentid' => $copy->instance]));
     }
@@ -349,7 +459,8 @@ final class manual_assessment_test extends advanced_testcase {
         self::assertSame('[1]', $DB->get_field('cdassessment360_peerevent', 'selections', ['id' => $first]));
         $this->setUser($recipient);
         self::assertSame([
-            ['revision' => 1, 'contribution' => false, 'items' => [['name' => 'Argument', 'descriptor' => 'Supported']]],
+            ['revision' => 1, 'roundno' => 1, 'contribution' => false,
+                'items' => [['name' => 'Argument', 'descriptor' => 'Supported']]],
         ], $reviews->received());
         $this->expectException(moodle_exception::class);
         $this->expectExceptionMessage(get_string('invalidpeerreview', 'mod_cdassessment360'));
@@ -428,6 +539,10 @@ final class manual_assessment_test extends advanced_testcase {
         $runid = $ai->propose($version, bin2hex(random_bytes(16)));
         $ai->review($runid, 0, 'discard');
         $original = $ai->history()[$runid];
+        $round = $manual->next_round($version);
+        $result = $manual->close($round, $student->id, [1]);
+        $manual->release($student->id, $result);
+        $manual->issue_grade($student->id, $result);
         $this->setAdminUser();
         $CFG->keeptempdirectoriesonbackup = true;
         $backup = new \backup_controller(
@@ -456,6 +571,12 @@ final class manual_assessment_test extends advanced_testcase {
         $restore->destroy();
 
         $newid = $DB->get_field('cdassessment360', 'id', ['course' => $destination->id], MUST_EXIST);
+        $saved = $DB->get_record('cdassessment360_result', ['assessmentid' => $newid], '*', MUST_EXIST);
+        self::assertEquals($teacher->id, $saved->gradeissuer);
+        self::assertGreaterThan(0, (int)$saved->gradeissued);
+        self::assertEquals(2, $DB->get_field('cdassessment360_rubric', 'roundno', ['id' => $saved->rubricid]));
+        $item = gradebook::item($DB->get_record('cdassessment360', ['id' => $newid]));
+        self::assertEquals(50, $DB->get_field('grade_grades', 'rawgrade', ['itemid' => $item->id, 'userid' => $student->id]));
         $restoredrun = $DB->get_record('cdassessment360_airun', ['assessmentid' => $newid], '*', MUST_EXIST);
         self::assertSame($original->proposal, $restoredrun->proposal);
         self::assertSame($original->decisions, $restoredrun->decisions);

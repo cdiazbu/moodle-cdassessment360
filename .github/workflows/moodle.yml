@@ -140,6 +140,10 @@ jobs:
           if ((int)$row->perspective !== 0 || (int)$row->state !== 1 || $row->selections !== '[2]') {
               throw new RuntimeException('The A05 result changed or became publicly visible.');
           }
+          $rubric = $DB->get_record('cdassessment360_rubric', ['id' => $row->rubricid], '*', MUST_EXIST);
+          if ((int)$rubric->roundno !== 1 || (int)$row->gradeissued !== 0 || $row->gradeissuer !== null) {
+              throw new RuntimeException('An existing assessment was moved or issued during upgrade.');
+          }
           $peer = $DB->get_record('cdassessment360_peer', [], '*', MUST_EXIST);
           if ((int)$peer->contribution !== 0 || $peer->rubricid != $row->rubricid) {
               throw new RuntimeException('Existing peer assignment changed during the upgrade.');
