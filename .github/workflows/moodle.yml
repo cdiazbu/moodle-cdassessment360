@@ -64,7 +64,7 @@ jobs:
           test "$(git -C moodle rev-parse HEAD)" = "$(git -C core-source rev-parse HEAD)"
       - name: Build and verify the installable test archive
         run: |
-          git -C plugin archive --format=zip --prefix=cdassessment360/ --output="$RUNNER_TEMP/candidate.zip" HEAD -- \
+          git -C plugin -c core.autocrlf=false archive --format=zip --prefix=cdassessment360/ --output="$RUNNER_TEMP/candidate.zip" HEAD -- \
             ':(top,glob)*.php' backup classes db lang templates tests LICENSE README.md docs/THIRD_PARTY.md
           python3 plugin/.github/qa/check_package.py "$RUNNER_TEMP/candidate.zip" plugin
           sha256sum "$RUNNER_TEMP/candidate.zip"
@@ -94,7 +94,7 @@ jobs:
         if: ${{ !cancelled() && steps.install.outcome == 'success' && matrix.db == 'pgsql' }}
         run: |
           sudo apt-get update -qq
-          sudo apt-get install -y --no-install-recommends orca speech-dispatcher-espeak-ng at-spi2-core dbus-x11 python3-selenium
+          sudo apt-get install -y --no-install-recommends orca speech-dispatcher-espeak-ng pulseaudio openbox at-spi2-core dbus-x11 python3-selenium
           export CD360_READER_CHECK=1
           export CD360_EVIDENCE="$RUNNER_TEMP/cd360-evidence"
           mkdir "$CD360_EVIDENCE"
@@ -109,6 +109,8 @@ jobs:
           path: ${{ runner.temp }}/cd360-evidence/
           retention-days: 30
       - name: Install the package on a clean site without Rubric AI
+        id: clean
+        if: ${{ !cancelled() && steps.install.outcome == 'success' }}
         run: |
           # Isolate the normal CLI database/cache from the following upgrade scenario.
           staging="$(mktemp -d)"
@@ -121,6 +123,8 @@ jobs:
           php moodle/admin/cli/check_database_schema.php
           mv "$staging/config.php" moodle/config.php
       - name: Check out audited Rubric AI for the migration
+        id: originplugin
+        if: ${{ !cancelled() && steps.clean.outcome == 'success' }}
         uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
           repository: cdiazbu/moodle-local_rubricaia
@@ -128,7 +132,7 @@ jobs:
           path: moodle/local/rubricaia
           persist-credentials: false
       - name: Upgrade existing A05 results and A07 peer allocations
-        if: ${{ !cancelled() && steps.install.outcome == 'success' }}
+        if: ${{ !cancelled() && steps.originplugin.outcome == 'success' }}
         run: |
           # The normal site database is separate from the PHPUnit and Behat prefixes.
           previous=160dc1aea5f44f9596e5014c3e6ff247c90e8d25

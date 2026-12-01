@@ -129,3 +129,5 @@ En el commit afba6fa, MariaDB completó 25 pruebas y 204 aserciones. Se comprob�
 ## A11 · Verificación de la candidata
 
 La [guía reproducible](docs/CANDIDATA.md) describe la matriz, el paquete de prueba, los permisos, la restauración y el recorrido de teclado con lector de pantalla. El workflow conserva por separado el ZIP instalable y la evidencia del comparador.
+
+La primera matriz de la [PR #22](https://github.com/cdiazbu/moodle-cdassessment360/pull/22) verificó en MariaDB 25 pruebas y 204 aserciones, ambas instalaciones, los dos esquemas XMLDB, la conservación de la rúbrica nativa y la emisión de 50/100. En Chrome pasó la navegación Tab y Enter. La sesión inicial de Orca no anunció el foco en el escritorio virtual y el trabajo de PostgreSQL falló. Se añadió un gestor de ventanas y se sincronizó el inicio con el lector. El ensayo exige su salida hablada antes de darlo por válido. [Primera matriz](https://github.com/cdiazbu/moodle-cdassessment360/actions/runs/46636958395)
