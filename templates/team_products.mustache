@@ -1,0 +1,29 @@
+{{!
+    This file is part of Moodle - https://moodle.org/
+    SPDX-License-Identifier: GPL-3.0-or-later
+}}
+{{!
+    @template mod_cdassessment360/team_products
+
+    Published and teacher-visible collective assessments.
+
+    Example context (json):
+    {"back": "/mod/cdassessment360/view.php?id=1", "results": []}
+}}
+<p><a href="{{back}}">{{#str}} backtoassessment, mod_cdassessment360 {{/str}}</a></p>
+{{^results}}<p>{{#str}} teamempty, mod_cdassessment360 {{/str}}</p>{{/results}}
+{{#results}}
+<section>
+    <h3>{{group}} · {{version}}</h3>
+    {{#published}}<p>{{#str}} teampublished, mod_cdassessment360 {{/str}}</p>{{/published}}
+    <dl>{{#items}}<dt>{{name}}</dt><dd>{{descriptor}}</dd>{{/items}}</dl>
+    <p><a href="{{download}}">{{#str}} teamdownload, mod_cdassessment360 {{/str}}</a></p>
+    {{#publishid}}
+    <form method="post" action="{{url}}">
+        <input type="hidden" name="sesskey" value="{{sesskey}}">
+        <input type="hidden" name="publish" value="{{publishid}}">
+        <button class="btn btn-secondary" type="submit">{{#str}} teampublish, mod_cdassessment360 {{/str}}</button>
+    </form>
+    {{/publishid}}
+</section>
+{{/results}}

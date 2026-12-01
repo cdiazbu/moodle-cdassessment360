@@ -22,3 +22,5 @@ Referencias oficiales: https://moodledev.io/docs/4.5/apis ; https://moodledev.io
 
 ## Registro por candidato
 Función | repositorio/URL | fecha | SHA/tag | licencia y evidencia | estrellas/forks/adopción | compatibilidad | seguridad | mantenimiento | tests | relevancia | total | decisión y justificación. Registrar reutilización real en THIRD_PARTY.md con rutas, copyright, licencia, modificaciones y tests. Conservar atribuciones y avisos, documentar cambios en readme_moodle.txt cuando proceda. No importar código hasta verificarlo.
+
+La primera evaluación con SHA, evidencias, puntuaciones y decisiones está en [la matriz del sprint](REUSE_AUDIT.md).

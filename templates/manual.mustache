@@ -1,0 +1,145 @@
+{{!
+    This file is part of Moodle - https://moodle.org/
+    SPDX-License-Identifier: GPL-3.0-or-later
+}}
+{{!
+    @template mod_cdassessment360/manual
+
+    Manual rubrics and teacher assessment.
+
+    Example context (json):
+    {
+        "cmid": 4,
+        "url": "/mod/cdassessment360/view.php?id=4",
+        "sesskey": "example",
+        "rubricid": 0,
+        "canedit": true
+    }
+}}
+{{#error}}<div class="alert alert-danger" role="alert">{{error}}</div>{{/error}}
+{{#compareurl}}<p><a href="{{compareurl}}">{{#str}} comparetitle, mod_cdassessment360 {{/str}}</a></p>{{/compareurl}}
+{{#aiurl}}<p><a href="{{aiurl}}">{{#str}} aiproposals, mod_cdassessment360 {{/str}}</a></p>{{/aiurl}}
+{{#teamurl}}<p><a href="{{teamurl}}">{{#str}} teamproducts, mod_cdassessment360 {{/str}}</a></p>{{/teamurl}}
+{{#peerurl}}<p><a href="{{peerurl}}">{{#str}} peerallocations, mod_cdassessment360 {{/str}}</a></p>{{/peerurl}}
+{{#version}}<p>{{version}}</p>{{/version}}
+{{^version}}<p>{{#str}} norubric, mod_cdassessment360 {{/str}}</p>{{/version}}
+{{#canedit}}
+{{#version}}
+<p>{{#str}} roundnotice, mod_cdassessment360 {{/str}}</p>
+<form method="post" action="{{url}}" class="mb-3">
+    <input type="hidden" name="sesskey" value="{{sesskey}}">
+    <input type="hidden" name="action" value="newround">
+    <input type="hidden" name="rubricid" value="{{rubricid}}">
+    <button class="btn btn-secondary" type="submit">{{#str}} newround, mod_cdassessment360 {{/str}}</button>
+</form>
+{{/version}}
+<details class="mb-4" {{#error}}open{{/error}}>
+    <summary>{{#str}} editrubric, mod_cdassessment360 {{/str}}</summary>
+    <p>{{#str}} draftinstructions, mod_cdassessment360 {{/str}} {{#str}} edithistory, mod_cdassessment360 {{/str}}</p>
+    <form method="post" action="{{url}}">
+        <input type="hidden" name="sesskey" value="{{sesskey}}">
+        <input type="hidden" name="action" value="publish">
+        <input type="hidden" name="rubricid" value="{{rubricid}}">
+        {{#rows}}
+        <fieldset class="border p-3 mb-3">
+            <legend class="h5">{{label}}</legend>
+            <label class="w-100">{{#str}} criterionname, mod_cdassessment360 {{/str}}
+                <input class="form-control" type="text" name="names[{{index}}]" value="{{name}}" maxlength="100">
+            </label>
+            {{#descriptions}}
+            <label class="w-100">{{label}}
+                <textarea class="form-control" name="{{field}}" rows="2" maxlength="500">{{value}}</textarea>
+            </label>
+            {{/descriptions}}
+        </fieldset>
+        {{/rows}}
+        <button class="btn btn-primary" type="submit">{{#str}} publishrubric, mod_cdassessment360 {{/str}}</button>
+    </form>
+</details>
+{{/canedit}}
+{{#canevaluate}}
+<h2>{{#str}} evaluate, mod_cdassessment360 {{/str}}</h2>
+<form method="get" action="{{url}}" class="mb-3">
+    <input type="hidden" name="id" value="{{cmid}}">
+    <label for="assessment-subject">{{#str}} choose, mod_cdassessment360 {{/str}}</label>
+    <select class="form-select custom-select" id="assessment-subject" name="subject" required>
+        <option value="">{{#str}} choose, mod_cdassessment360 {{/str}}</option>
+        {{#students}}
+        <option value="{{id}}" {{#selected}}selected{{/selected}}>{{name}}</option>
+        {{/students}}
+    </select>
+    <button class="btn btn-secondary" type="submit">{{#str}} viewassessment, mod_cdassessment360 {{/str}}</button>
+</form>
+{{#isevaluating}}
+<form method="post" action="{{url}}" class="mb-4">
+    <input type="hidden" name="sesskey" value="{{sesskey}}">
+    <input type="hidden" name="action" value="close">
+    <input type="hidden" name="rubricid" value="{{rubricid}}">
+    <input type="hidden" name="subject" value="{{subject}}">
+    {{#evaluation}}
+    <label class="d-block mb-3">{{name}}
+        <select class="form-select custom-select" name="selection[{{index}}]" required>
+            <option value="">{{#str}} chooselevel, mod_cdassessment360 {{/str}}</option>
+            {{#options}}<option value="{{value}}">{{descriptor}}</option>{{/options}}
+        </select>
+    </label>
+    {{/evaluation}}
+    <button class="btn btn-primary" type="submit">{{#str}} closeassessment, mod_cdassessment360 {{/str}}</button>
+</form>
+{{/isevaluating}}
+{{/canevaluate}}
+{{#isselfevaluating}}
+<h2>{{#str}} selfassessment, mod_cdassessment360 {{/str}}</h2>
+<p>{{#str}} selfinstructions, mod_cdassessment360 {{/str}}</p>
+<form method="post" action="{{url}}" class="mb-4">
+    <input type="hidden" name="sesskey" value="{{sesskey}}">
+    <input type="hidden" name="rubricid" value="{{rubricid}}">
+    <input type="hidden" name="editrevision" value="{{editrevision}}">
+    {{#selfevaluation}}
+    <label class="d-block mb-3">{{name}}
+        <select class="form-select custom-select" name="selection[{{index}}]">
+            <option value="">{{#str}} chooselevel, mod_cdassessment360 {{/str}}</option>
+            {{#options}}
+            <option value="{{value}}" {{#selected}}selected{{/selected}}>{{descriptor}}</option>
+            {{/options}}
+        </select>
+    </label>
+    {{/selfevaluation}}
+    <button class="btn btn-secondary" type="submit" name="action" value="savedraft">
+        {{#str}} savedraft, mod_cdassessment360 {{/str}}
+    </button>
+    <button class="btn btn-primary" type="submit" name="action" value="submitself">
+        {{#str}} submitself, mod_cdassessment360 {{/str}}
+    </button>
+</form>
+{{/isselfevaluating}}
+{{#hashistory}}
+<h2>{{#str}} history, mod_cdassessment360 {{/str}}</h2>
+{{#history}}
+<h3>{{label}}</h3>
+<p>{{status}}</p>
+<dl>
+    {{#items}}<dt>{{name}}</dt><dd>{{descriptor}}</dd>{{/items}}
+</dl>
+{{#preview}}<p>{{preview}}</p>{{/preview}}
+{{#issued}}<p>{{#str}} gradeissued, mod_cdassessment360 {{/str}}</p>{{/issued}}
+{{#canissue}}
+<form method="post" action="{{url}}" class="mb-3">
+    <input type="hidden" name="sesskey" value="{{sesskey}}">
+    <input type="hidden" name="action" value="issuegrade">
+    <input type="hidden" name="subject" value="{{subject}}">
+    <input type="hidden" name="resultid" value="{{id}}">
+    <button class="btn btn-secondary" type="submit">{{#str}} sendgrade, mod_cdassessment360 {{/str}}</button>
+</form>
+{{/canissue}}
+{{#canrelease}}
+<form method="post" action="{{url}}" class="mb-4">
+    <input type="hidden" name="sesskey" value="{{sesskey}}">
+    <input type="hidden" name="action" value="release">
+    <input type="hidden" name="subject" value="{{subject}}">
+    <input type="hidden" name="resultid" value="{{id}}">
+    <button class="btn btn-secondary" type="submit">{{#str}} releaseresult, mod_cdassessment360 {{/str}}</button>
+</form>
+{{/canrelease}}
+{{/history}}
+{{/hashistory}}
