@@ -52,6 +52,8 @@ final class provider implements
         return $collection->add_database_table('cdassessment360_result', [
             'subjectid' => 'privacy:metadata:result:subjectid',
             'evaluatorid' => 'privacy:metadata:result:evaluatorid',
+            'gradeissued' => 'privacy:metadata:result:gradeissued',
+            'gradeissuer' => 'privacy:metadata:result:gradeissuer',
             'selections' => 'privacy:metadata:result:selections',
             'perspective' => 'privacy:metadata:result:perspective',
             'state' => 'privacy:metadata:result:state',
@@ -79,6 +81,7 @@ final class provider implements
             'decisions' => 'privacy:metadata:airun:decisions',
             'status' => 'privacy:metadata:result:state',
         ], 'privacy:metadata:airun')->link_subsystem('core_files', 'privacy:metadata:team')
+            ->link_subsystem('core_grades', 'privacy:metadata:core_grades')
             ->link_subsystem('core_ai', 'privacy:metadata:core_ai');
     }
 
@@ -91,14 +94,17 @@ final class provider implements
     public static function get_contexts_for_userid(int $userid): contextlist {
         $list = new contextlist();
         foreach (self::PARTICIPANT_TABLES as $table) {
+            $issuer = $table === 'cdassessment360_result' ? ' OR r.gradeissuer = :issuer' : '';
+            $extra = $issuer ? ['issuer' => $userid] : [];
             $list->add_from_sql(
                 "SELECT c.id
                FROM {context} c
                JOIN {course_modules} cm ON cm.id = c.instanceid
                JOIN {modules} m ON m.id = cm.module AND m.name = :component
                JOIN {{$table}} r ON r.assessmentid = cm.instance
-              WHERE c.contextlevel = :level AND (r.subjectid = :subjectid OR r.evaluatorid = :evaluatorid)",
-                ['component' => 'cdassessment360', 'level' => CONTEXT_MODULE, 'subjectid' => $userid, 'evaluatorid' => $userid],
+              WHERE c.contextlevel = :level AND (r.subjectid = :subjectid OR r.evaluatorid = :evaluatorid $issuer)",
+                ['component' => 'cdassessment360', 'level' => CONTEXT_MODULE, 'subjectid' => $userid,
+                    'evaluatorid' => $userid] + $extra,
             );
         }
         $list->add_from_sql(
@@ -150,6 +156,11 @@ final class provider implements
             }
         }
         $userlist->add_from_sql(
+            'gradeissuer',
+            'SELECT gradeissuer FROM {cdassessment360_result} WHERE assessmentid = :id AND gradeissuer IS NOT NULL',
+            ['id' => $instance],
+        );
+        $userlist->add_from_sql(
             'ownerid',
             'SELECT ownerid FROM {cdassessment360_airun} WHERE assessmentid = :id',
             ['id' => $instance],
@@ -190,8 +201,8 @@ final class provider implements
             }
             $results = $DB->get_records_select(
                 'cdassessment360_result',
-                'assessmentid = :id AND (subjectid = :subject OR evaluatorid = :evaluator)',
-                ['id' => $id, 'subject' => $userid, 'evaluator' => $userid],
+                'assessmentid = :id AND (subjectid = :subject OR evaluatorid = :evaluator OR gradeissuer = :issuer)',
+                ['id' => $id, 'subject' => $userid, 'evaluator' => $userid, 'issuer' => $userid],
                 'id ASC',
             );
             foreach ($results as $result) {
@@ -203,6 +214,10 @@ final class provider implements
                 );
                 $data = (object)[
                     'version' => $rubric->revision,
+                    'round' => $rubric->roundno,
+                    'gradeissued' => $result->gradeissued
+                        ? \core_privacy\local\request\transform::datetime($result->gradeissued) : null,
+                    'issuedbyme' => (int)$result->gradeissuer === (int)$userid,
                     'criteria' => json_decode($rubric->definition, true, flags: JSON_THROW_ON_ERROR),
                     'levels' => json_decode($result->selections, true, flags: JSON_THROW_ON_ERROR),
                     'perspective' => $result->perspective,
@@ -217,7 +232,7 @@ final class provider implements
                 );
             }
             $allocations = $DB->get_records_sql(
-                "SELECT p.id, p.subjectid, p.evaluatorid, p.timecreated, p.contribution, r.revision
+                "SELECT p.id, p.subjectid, p.evaluatorid, p.timecreated, p.contribution, r.revision, r.roundno
                    FROM {cdassessment360_peer} p
                    JOIN {cdassessment360_rubric} r ON r.id = p.rubricid AND r.assessmentid = p.assessmentid
                   WHERE p.assessmentid = :id AND (p.subjectid = :subject OR p.evaluatorid = :evaluator)
@@ -230,6 +245,7 @@ final class provider implements
                     [get_string('peerallocations', 'mod_cdassessment360'), (string)(++$number)],
                     (object)[
                         'version' => $allocation->revision,
+                        'round' => $allocation->roundno,
                         'contribution' => (bool)$allocation->contribution,
                         'recipient' => (int)$allocation->subjectid === (int)$userid,
                         'reviewer' => (int)$allocation->evaluatorid === (int)$userid,
@@ -260,7 +276,7 @@ final class provider implements
         global $DB;
         $events = $DB->get_records_sql(
             'SELECT e.id, e.state, e.reason, e.selections, e.actorid, e.timecreated,
-                    p.contribution, r.revision AS rubricversion, r.definition
+                    p.contribution, r.revision AS rubricversion, r.roundno, r.definition
                FROM {cdassessment360_peerevent} e
                JOIN {cdassessment360_peer} p ON p.id = e.peerid
                JOIN {cdassessment360_rubric} r ON r.id = p.rubricid AND r.assessmentid = p.assessmentid
@@ -286,6 +302,7 @@ final class provider implements
                 [get_string('peerreviewdetail', 'mod_cdassessment360'), (string)(++$number)],
                 (object)[
                     'version' => $event->rubricversion,
+                    'round' => $event->roundno,
                     'contribution' => (bool)$event->contribution,
                     'state' => $event->state,
                     'reason' => $event->reason,
@@ -367,6 +384,8 @@ final class provider implements
             $scope = "assessmentid = :id AND evaluatorid $actorsql";
             $teamparams = ['id' => $id] + $actors;
             $DB->delete_records_select('cdassessment360_airun', "assessmentid = :id AND ownerid $actorsql", $teamparams);
+            $DB->set_field_select('cdassessment360_result', 'gradeissuer', null,
+                "assessmentid = :id AND gradeissuer $actorsql", $teamparams);
             $teams = $DB->get_records_select('cdassessment360_team', $scope, $teamparams, '', 'id');
             foreach ($teams as $team) {
                 get_file_storage()->delete_area_files($context->id, 'mod_cdassessment360', 'evidence', $team->id);

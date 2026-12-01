@@ -169,7 +169,7 @@ $received = [];
 if (!$teacher) {
     foreach ($reviews->received() as $result) {
         $received[] = [
-            'label' => get_string('versionlabel', 'mod_cdassessment360', $result['revision']),
+            'label' => manual_assessment::round_label($result['revision'], $result['roundno']),
             'items' => $result['items'],
             'focus' => $focuslabel($result['contribution']),
         ];
@@ -182,7 +182,7 @@ echo $OUTPUT->render_from_template('mod_cdassessment360/peer_allocations', [
     'back' => $back->out(false),
     'sesskey' => sesskey(),
     'rubricid' => $rubric->id ?? 0,
-    'version' => $rubric ? get_string('versionlabel', 'mod_cdassessment360', $rubric->revision) : '',
+    'version' => $rubric ? manual_assessment::round_label($rubric->revision, $rubric->roundno) : '',
     'teacher' => $teacher,
     'canassign' => count($students) >= 2,
     'students' => array_values($students),

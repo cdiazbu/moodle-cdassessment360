@@ -168,6 +168,7 @@ class restore_cdassessment360_activity_structure_step extends restore_activity_s
         global $DB;
         $data = (object)$data;
         unset($data->id);
+        $data->gradeissuer = $this->get_mappingid('user', (int)($data->gradeissuer ?? 0)) ?: null;
         $data->subjectid = $this->get_mappingid('user', $data->subjectid);
         $data->evaluatorid = $this->get_mappingid('user', $data->evaluatorid);
         if (!$data->subjectid || !$data->evaluatorid) {

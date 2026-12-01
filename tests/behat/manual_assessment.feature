@@ -63,6 +63,19 @@ Feature: Close a teacher assessment against a versioned rubric
     When I click on "table.generaltable summary" "css_element"
     Then I should see "Missing" in the "table.generaltable details" "css_element"
 
+    When I am on the "Oral presentation" "cdassessment360 activity" page logged in as "instructor"
+    And I set the field "Choose a student" to "Alex Student"
+    And I press "Open assessment"
+    Then I should see "Teacher grade: 100.00 / 100"
+    When I press "Send grade to the gradebook"
+    Then I should see "Grade sent to the gradebook."
+    When I press "Open next round"
+    Then I should see "Rubric version 1 · Round 2"
+    When I am on the "Oral presentation" "cdassessment360 activity" page logged in as "learner"
+    Then I should see "Rubric version 1 · Round 1"
+    And I should see "Rubric version 1 · Round 2"
+    And I should see "Save draft"
+
   Scenario: Team members review an individual contribution and receive an anonymous published result
     Given the following "groups" exist:
       | name | course | idnumber |

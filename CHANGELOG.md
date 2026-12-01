@@ -21,3 +21,5 @@ A07 añade valoración docente del producto colectivo por grupo y versión, publ
 A07 quedó integrado en develop. A08 incorpora propuestas de IA opcionales sobre un caso ficticio, límites por hora, citas verificadas y revisión docente por criterio.
 
 A09 añade comparación por criterio y versión, medias de pares moderadas y feedback según el rol. La revisión de una propuesta ficticia de IA dispone de una tabla privada con la diferencia de niveles.
+
+- A10 añade rondas de reevaluación con historial, vista previa sobre 100 y envío explícito al libro con protección de bloqueos y sobrescrituras.

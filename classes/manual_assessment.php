@@ -86,12 +86,50 @@ final class manual_assessment {
         $records = $DB->get_records(
             'cdassessment360_rubric',
             ['assessmentid' => $this->instance_id()],
-            'revision DESC',
+            'revision DESC, roundno DESC',
             '*',
             0,
             1,
         );
         return $records ? reset($records) : null;
+    }
+
+    /**
+     * Display rubric version and round together in every perspective.
+     *
+     * @param int $revision Rubric version
+     * @param int $roundno Round within that version
+     * @return string
+     */
+    public static function round_label(int $revision, int $roundno): string {
+        return get_string('versionlabel', 'mod_cdassessment360', $revision) . ' · '
+            . get_string('roundlabel', 'mod_cdassessment360', $roundno);
+    }
+
+    /**
+     * Open the next round from the exact snapshot the teacher confirmed.
+     *
+     * @param int $base Current rubric snapshot ID
+     * @return int New snapshot ID
+     */
+    public function next_round(int $base): int {
+        global $DB;
+        require_capability('mod/cdassessment360:managerubric', $this->context);
+        return $this->write(function (int $instanceid) use ($DB, $base): int {
+            $rubric = $DB->get_record('cdassessment360_rubric', ['id' => $base, 'assessmentid' => $instanceid], '*', MUST_EXIST);
+            $current = $this->current_rubric();
+            $next = (int)$rubric->roundno + 1;
+            if ($current->revision == $rubric->revision && (int)$current->roundno === $next) {
+                return (int)$current->id;
+            }
+            if ((int)$current->id !== $base) {
+                throw new moodle_exception('rubricchanged', 'mod_cdassessment360');
+            }
+            return $DB->insert_record('cdassessment360_rubric', [
+                'assessmentid' => $instanceid, 'revision' => $rubric->revision, 'roundno' => $next,
+                'definition' => $rubric->definition, 'timecreated' => time(),
+            ]);
+        });
     }
 
     /**
@@ -231,6 +269,43 @@ final class manual_assessment {
     }
 
     /**
+     * Send the latest published teacher result for an accessible participant to Moodle.
+     *
+     * @param int $subjectid Participant
+     * @param int $resultid Confirmed result
+     */
+    public function issue_grade(int $subjectid, int $resultid): void {
+        global $DB, $USER;
+        require_capability('moodle/grade:edit', $this->context);
+        require_capability('mod/cdassessment360:evaluate', $this->context);
+        $this->write(function (int $instanceid) use ($DB, $USER, $subjectid, $resultid): int {
+            foreach ($this->history($subjectid) as $result) {
+                if ((int)$result->perspective !== self::TEACHER || (int)$result->state !== self::PUBLISHED) {
+                    continue;
+                }
+                if ((int)$result->id !== $resultid) {
+                    break;
+                }
+                $activity = $DB->get_record('cdassessment360', ['id' => $instanceid], '*', MUST_EXIST);
+                $transaction = $DB->start_delegated_transaction();
+                try {
+                    gradebook::send($activity, $subjectid, $result->selections);
+                    if (!$result->gradeissued) {
+                        $DB->update_record('cdassessment360_result', (object)[
+                            'id' => $resultid, 'gradeissued' => time(), 'gradeissuer' => $USER->id,
+                        ]);
+                    }
+                    $transaction->allow_commit();
+                } catch (\Throwable $exception) {
+                    $transaction->rollback($exception);
+                }
+                return $resultid;
+            }
+            throw new moodle_exception('gradestale', 'mod_cdassessment360');
+        });
+    }
+
+    /**
      * Check active enrolment and participation in this activity.
      *
      * @return bool
@@ -363,12 +438,13 @@ final class manual_assessment {
             $params += ['self' => self::SELF, 'teacher' => self::TEACHER, 'published' => self::PUBLISHED];
         }
         return $DB->get_records_sql(
-            "SELECT r.id, r.timecreated, r.selections, r.perspective, r.state, r.rubricid, v.revision, v.definition
+            "SELECT r.id, r.timecreated, r.selections, r.perspective, r.state, r.rubricid, r.gradeissued,
+                    v.revision, v.roundno, v.definition
                FROM {cdassessment360_result} r
                JOIN {cdassessment360_rubric} v ON v.id = r.rubricid AND v.assessmentid = r.assessmentid
               WHERE r.assessmentid = :instanceid AND r.subjectid = :subjectid AND r.state > :draft
                     $visibility
-           ORDER BY v.revision DESC, r.perspective ASC",
+           ORDER BY v.revision DESC, v.roundno DESC, r.perspective ASC",
             $params,
         );
     }

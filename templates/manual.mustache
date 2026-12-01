@@ -24,6 +24,15 @@
 {{#version}}<p>{{version}}</p>{{/version}}
 {{^version}}<p>{{#str}} norubric, mod_cdassessment360 {{/str}}</p>{{/version}}
 {{#canedit}}
+{{#version}}
+<p>{{#str}} roundnotice, mod_cdassessment360 {{/str}}</p>
+<form method="post" action="{{url}}" class="mb-3">
+    <input type="hidden" name="sesskey" value="{{sesskey}}">
+    <input type="hidden" name="action" value="newround">
+    <input type="hidden" name="rubricid" value="{{rubricid}}">
+    <button class="btn btn-secondary" type="submit">{{#str}} newround, mod_cdassessment360 {{/str}}</button>
+</form>
+{{/version}}
 <details class="mb-4" {{#error}}open{{/error}}>
     <summary>{{#str}} editrubric, mod_cdassessment360 {{/str}}</summary>
     <p>{{#str}} draftinstructions, mod_cdassessment360 {{/str}} {{#str}} edithistory, mod_cdassessment360 {{/str}}</p>
@@ -112,6 +121,17 @@
 <dl>
     {{#items}}<dt>{{name}}</dt><dd>{{descriptor}}</dd>{{/items}}
 </dl>
+{{#preview}}<p>{{preview}}</p>{{/preview}}
+{{#issued}}<p>{{#str}} gradeissued, mod_cdassessment360 {{/str}}</p>{{/issued}}
+{{#canissue}}
+<form method="post" action="{{url}}" class="mb-3">
+    <input type="hidden" name="sesskey" value="{{sesskey}}">
+    <input type="hidden" name="action" value="issuegrade">
+    <input type="hidden" name="subject" value="{{subject}}">
+    <input type="hidden" name="resultid" value="{{id}}">
+    <button class="btn btn-secondary" type="submit">{{#str}} sendgrade, mod_cdassessment360 {{/str}}</button>
+</form>
+{{/canissue}}
 {{#canrelease}}
 <form method="post" action="{{url}}" class="mb-4">
     <input type="hidden" name="sesskey" value="{{sesskey}}">

@@ -19,7 +19,7 @@ En un Moodle 4.5 de pruebas, instalar el árbol del plugin en `mod/cdassessment3
 2. Seleccionar un estudiante, elegir un nivel por criterio y pulsar **Cerrar evaluación docente**.
 3. Consultar el historial del estudiante desde la actividad. Editar la rúbrica crea una nueva versión. El historial conserva los descriptores exactos de cada valoración.
 4. Como estudiante, guardar un borrador o enviar la autoevaluación. El envío cierra la edición y ofrece un historial propio.
-5. Como docente, abrir el historial del estudiante y pulsar **Publicar evaluación docente** para que la vea el destinatario. La integración con el libro está prevista en A10.
+5. Como docente, abrir el historial del estudiante y pulsar **Publicar evaluación docente** para que la vea el destinatario. Para registrar la nota oficial, revisar la vista previa y pulsar **Enviar nota al libro de calificaciones**. Cada criterio pesa lo mismo y la nota docente se expresa sobre 100. **Abrir la siguiente ronda** permite reevaluar a todo el grupo con los mismos descriptores y consultar los resultados anteriores.
 
 La valoración manual guarda niveles y autoría docente dentro de la actividad. El flujo funciona sin proveedor de IA. La importación de rúbricas nativas de Tarea queda pendiente del ensayo previsto en el ADR.
 

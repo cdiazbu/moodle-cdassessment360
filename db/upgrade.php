@@ -153,5 +153,35 @@ function xmldb_cdassessment360_upgrade($oldversion): bool {
         }
         upgrade_mod_savepoint(true, 2026113002, 'cdassessment360');
     }
+    if ($oldversion < 2026120101) {
+        $table = new xmldb_table('cdassessment360_rubric');
+        $field = new xmldb_field('roundno', XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL, null, '1', 'revision');
+        if (!$manager->field_exists($table, $field)) {
+            $manager->add_field($table, $field);
+        }
+        $old = new xmldb_index('assessment_revision', XMLDB_INDEX_UNIQUE, ['assessmentid', 'revision']);
+        $new = new xmldb_index('revision_round', XMLDB_INDEX_UNIQUE, ['assessmentid', 'revision', 'roundno']);
+        if (!$manager->index_exists($table, $new)) {
+            $manager->add_index($table, $new);
+        }
+        if ($manager->index_exists($table, $old)) {
+            $manager->drop_index($table, $old);
+        }
+        $table = new xmldb_table('cdassessment360_result');
+        $fields = [
+            new xmldb_field('gradeissued', XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL, null, '0', 'selections'),
+            new xmldb_field('gradeissuer', XMLDB_TYPE_INTEGER, '10', null, null, null, null, 'gradeissued'),
+        ];
+        foreach ($fields as $field) {
+            if (!$manager->field_exists($table, $field)) {
+                $manager->add_field($table, $field);
+            }
+        }
+        $issuerindex = new xmldb_index('gradeissuer', XMLDB_INDEX_NOTUNIQUE, ['gradeissuer']);
+        if (!$manager->index_exists($table, $issuerindex)) {
+            $manager->add_index($table, $issuerindex);
+        }
+        upgrade_mod_savepoint(true, 2026120101, 'cdassessment360');
+    }
     return true;
 }

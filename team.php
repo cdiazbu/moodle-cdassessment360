@@ -83,7 +83,7 @@ $results = [];
 foreach ($service->visible() as $record) {
     $results[] = [
         'group' => format_string($groups[$record->groupid]->name),
-        'version' => get_string('versionlabel', 'mod_cdassessment360', $record->revision),
+        'version' => manual_assessment::round_label($record->revision, $record->roundno),
         'items' => peer_reviews::selected_descriptors(json_decode($record->definition, true), $record->selections),
         'download' => moodle_url::make_pluginfile_url(
             $context->id,
