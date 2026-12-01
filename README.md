@@ -2,12 +2,12 @@
 
 Proyecto libre para evaluar con una rúbrica común desde las perspectivas del estudiante, sus compañeros y el docente. Las propuestas de IA serán opcionales y revisables.
 
-**Estado a 29 de noviembre de 2026.** La actividad alfa incluye evaluación docente y autoevaluación para Moodle de pruebas. [Pruebas](TESTING.md) · [Backlog](BACKLOG.md)
+**Candidata de desarrollo para Moodle 4.5.** Incluye evaluación docente, autoevaluación, coevaluación, evaluación cooperativa, propuestas de IA sobre un caso ficticio, comparación por criterio, reevaluación y publicación docente de notas. El paquete instalable de ensayo y sus comprobaciones se describen en la [guía de verificación](https://github.com/cdiazbu/moodle-cdassessment360/blob/develop/docs/CANDIDATA.md). [Pruebas](https://github.com/cdiazbu/moodle-cdassessment360/blob/develop/TESTING.md) · [Backlog](https://github.com/cdiazbu/moodle-cdassessment360/blob/develop/BACKLOG.md)
 
-- [Auditoría de CD Rubric AI 1.1.1](docs/AUDIT.md) y [matriz de reutilización](docs/REUSE_AUDIT.md).
-- [Arquitectura y plan de implementación](ARCHITECTURE.md), [ADR y estrategia de migración](docs/adr/0001-component-and-migration.md) y [roadmap](ROADMAP.md).
-- [Documento maestro](docs/CD_Assessment_360_AI_Traspaso.md), [reglas del repositorio](AGENTS.md) y [guía para Codex](CODEX_START.md).
-- [Procedimiento de reutilización](docs/OPEN_SOURCE_REUSE.md), [procedencia](docs/THIRD_PARTY.md) y [seguridad](SECURITY.md).
+- [Auditoría de CD Rubric AI 1.1.1](https://github.com/cdiazbu/moodle-cdassessment360/blob/develop/docs/AUDIT.md) y [matriz de reutilización](https://github.com/cdiazbu/moodle-cdassessment360/blob/develop/docs/REUSE_AUDIT.md).
+- [Arquitectura y plan de implementación](https://github.com/cdiazbu/moodle-cdassessment360/blob/develop/ARCHITECTURE.md), [ADR y estrategia de migración](https://github.com/cdiazbu/moodle-cdassessment360/blob/develop/docs/adr/0001-component-and-migration.md) y [roadmap](https://github.com/cdiazbu/moodle-cdassessment360/blob/develop/ROADMAP.md).
+- [Documento maestro](https://github.com/cdiazbu/moodle-cdassessment360/blob/develop/docs/CD_Assessment_360_AI_Traspaso.md), [reglas del repositorio](https://github.com/cdiazbu/moodle-cdassessment360/blob/develop/AGENTS.md) y [guía para Codex](https://github.com/cdiazbu/moodle-cdassessment360/blob/develop/CODEX_START.md).
+- [Procedimiento de reutilización](https://github.com/cdiazbu/moodle-cdassessment360/blob/develop/docs/OPEN_SOURCE_REUSE.md), [procedencia](docs/THIRD_PARTY.md) y [seguridad](https://github.com/cdiazbu/moodle-cdassessment360/blob/develop/SECURITY.md).
 
 Licencia de las aportaciones propias: GPL-3.0-or-later. [Licencia](LICENSE)
 

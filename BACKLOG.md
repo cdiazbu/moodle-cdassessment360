@@ -14,6 +14,6 @@ Los once issues contienen objetivo, dependencias y criterio de aceptación. Cort
 | [A08 · #8](https://github.com/cdiazbu/moodle-cdassessment360/issues/8) | P1 | Propuestas de IA con evidencia y revisión docente | Caso ficticio, validación de referencias y revisión docente verificados en la [PR #19](https://github.com/cdiazbu/moodle-cdassessment360/pull/19) |
 | [A09 · #9](https://github.com/cdiazbu/moodle-cdassessment360/issues/9) | P1 | Comparar perspectivas y explicar discrepancias | Comparación por versión con pendientes, coevaluaciones moderadas y feedback por rol en la [PR #20](https://github.com/cdiazbu/moodle-cdassessment360/pull/20) |
 | [A10 · #10](https://github.com/cdiazbu/moodle-cdassessment360/issues/10) | P1 | Reevaluación, calificaciones y ciclo de vida de datos | Rondas, publicación docente y ciclo de vida en [PR #21](https://github.com/cdiazbu/moodle-cdassessment360/pull/21) |
-| [A11 · #11](https://github.com/cdiazbu/moodle-cdassessment360/issues/11) | P0 antes de release | Verificar la candidata en instalaciones limpias y migradas | Pendiente de implementación |
+| [A11 · #11](https://github.com/cdiazbu/moodle-cdassessment360/issues/11) | P0 antes de release | Verificar la candidata en instalaciones limpias y migradas | [Verificación de la candidata](docs/CANDIDATA.md) |
 
 A05 se desarrolla tras la aprobación de [ADR-0001](docs/adr/0001-component-and-migration.md).

@@ -60,8 +60,12 @@ Feature: Close a teacher assessment against a versioned rubric
     And I should see "Argument" in the "th[scope='row']" "css_element"
     And I should see "Gap of 1.00 levels. Find an example" in the "table.generaltable" "css_element"
     And I should see "Pending" in the "table.generaltable" "css_element"
-    When I click on "table.generaltable summary" "css_element"
+    When I set the focus on the "Back to the activity" "link"
+    And I press the tab key
+    Then the focused element is "table.generaltable summary" "css_element"
+    When I press the enter key
     Then I should see "Missing" in the "table.generaltable details" "css_element"
+    And I check the comparison with the configured screen reader
 
     When I am on the "Oral presentation" "cdassessment360 activity" page logged in as "instructor"
     And I set the field "Choose a student" to "Alex Student"
