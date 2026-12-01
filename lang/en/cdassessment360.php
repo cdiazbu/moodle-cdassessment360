@@ -60,6 +60,7 @@ $string['closedteacher'] = 'Teacher assessment awaiting publication';
 $string['compareagreestudent'] = 'The available perspectives agree. Identify an example of this level in your work.';
 $string['compareagreeteacher'] = 'The available perspectives agree. Ask which evidence supports this level.';
 $string['compareaicase'] = 'Compare the fictional bridge proposal and teacher review';
+$string['comparedescriptors'] = 'Level descriptors for {$a}';
 $string['comparedifference'] = 'Absolute difference in levels';
 $string['comparefeedback'] = 'Feedback';
 $string['comparegapstudent'] = 'Gap of {$a} levels. Find an example in your work and discuss which descriptor fits it.';

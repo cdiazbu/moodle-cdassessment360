@@ -62,8 +62,13 @@ foreach ($versions as $version) {
         }
         $spread = $row['spread'];
         $key = $spread === null ? 'comparelimited' : ($spread == 0 ? 'compareagree' : 'comparegap');
+        $scale = [];
+        foreach ($row['levels'] as $level => $descriptor) {
+            $scale[] = ['value' => $level, 'descriptor' => $descriptor];
+        }
         $rows[] = [
-            'name' => $row['name'], 'cells' => $cells,
+            'name' => $row['name'], 'cells' => $cells, 'scale' => $scale,
+            'scalelabel' => get_string('comparedescriptors', 'mod_cdassessment360', $row['name']),
             'feedback' => get_string(
                 $key . ($teacher ? 'teacher' : 'student'),
                 'mod_cdassessment360',

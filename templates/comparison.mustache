@@ -26,7 +26,15 @@
         </tr></thead>
         <tbody>
         {{#rows}}
-        <tr><th scope="row">{{name}}</th>{{#cells}}<td>{{text}}</td>{{/cells}}<td>{{feedback}}</td></tr>
+        <tr>
+            <th scope="row">{{name}}</th>{{#cells}}<td>{{text}}</td>{{/cells}}
+            <td>{{feedback}}
+                <details>
+                    <summary>{{scalelabel}}</summary>
+                    <dl>{{#scale}}<dt>{{value}}</dt><dd>{{descriptor}}</dd>{{/scale}}</dl>
+                </details>
+            </td>
+        </tr>
         {{/rows}}
         </tbody>
     </table>

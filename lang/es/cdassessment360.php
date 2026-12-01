@@ -60,6 +60,7 @@ $string['closedteacher'] = 'Evaluación docente pendiente de publicación';
 $string['compareagreestudent'] = 'Las perspectivas disponibles coinciden. Identifica un ejemplo de ese nivel en tu trabajo.';
 $string['compareagreeteacher'] = 'Las perspectivas disponibles coinciden. Pide una evidencia que respalde ese nivel.';
 $string['compareaicase'] = 'Comparar la propuesta del puente ficticio y la revisión docente';
+$string['comparedescriptors'] = 'Descriptores de nivel para {$a}';
 $string['comparedifference'] = 'Diferencia absoluta de niveles';
 $string['comparefeedback'] = 'Retroalimentación';
 $string['comparegapstudent'] = 'Diferencia de {$a} niveles. Busca un ejemplo en tu trabajo y comenta qué descriptor se ajusta mejor.';

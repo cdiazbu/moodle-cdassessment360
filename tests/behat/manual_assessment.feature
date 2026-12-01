@@ -60,6 +60,8 @@ Feature: Close a teacher assessment against a versioned rubric
     And I should see "Argument" in the "th[scope='row']" "css_element"
     And I should see "Gap of 1.00 levels. Find an example" in the "table.generaltable" "css_element"
     And I should see "Pending" in the "table.generaltable" "css_element"
+    When I click on "table.generaltable summary" "css_element"
+    Then I should see "Missing" in the "table.generaltable details" "css_element"
 
   Scenario: Team members review an individual contribution and receive an anonymous published result
     Given the following "groups" exist:

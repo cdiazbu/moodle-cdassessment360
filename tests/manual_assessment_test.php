@@ -613,8 +613,10 @@ final class manual_assessment_test extends advanced_testcase {
         $group = $generator->create_group(['courseid' => $course->id]);
         groups_add_member($group->id, $student->id);
         $this->setUser($teacher);
-        $v1 = $manual->publish(0, ['Design'], [['Missing', 'Partial', 'Supported']]);
-        $manual->close($v1, (int)$student->id, [2]);
+        $v1 = $manual->publish(0, ['Design', 'Evidence'], [
+            ['Missing', 'Partial', 'Supported'], ['Absent', 'Limited', 'Clear'],
+        ]);
+        $manual->close($v1, (int)$student->id, [2, 0]);
         $service = new peer_allocations($context);
         $reviews = new peer_reviews($context);
         $states = [peer_reviews::PUBLISHED, peer_reviews::PUBLISHED, peer_reviews::EXCLUDED, peer_reviews::RETURNED];
@@ -625,16 +627,23 @@ final class manual_assessment_test extends advanced_testcase {
             $this->setUser($teacher);
             $id = $service->assign($v1, (int)$reviewer->id, (int)$student->id);
             $this->setUser($reviewer);
-            $reviews->submit($id, 0, [$i === 0 ? 0 : 1]);
+            $reviews->submit($id, 0, [$i === 0 ? 0 : 1, 2]);
             $this->setUser($teacher);
             $reviews->moderate($id, 1, $state, $state === peer_reviews::PUBLISHED ? 0 : 1);
         }
         $id = $service->assign($v1, (int)$reviewer->id, (int)$student->id, true);
         $this->setUser($reviewer);
-        $reviews->submit($id, 0, [2]);
+        $reviews->submit($id, 0, [2, 0]);
         $this->setUser($teacher);
         $reviews->moderate($id, 1, peer_reviews::PUBLISHED, 0);
-        $row = comparison::for_subject($context, (int)$student->id)[$v1]['rows'][0];
+        $report = comparison::for_subject($context, (int)$student->id);
+        self::assertSame($report, comparison::for_subject($context, (int)$student->id));
+        $row = $report[$v1]['rows'][0];
+        $evidence = $report[$v1]['rows'][1];
+        self::assertSame('Evidence', $evidence['name']);
+        self::assertEquals(2, $evidence['peer']['mean']);
+        self::assertEquals(2, $evidence['spread']);
+        self::assertEquals(0, $evidence['contribution']['mean']);
         self::assertSame(2, $row['peer']['count']);
         self::assertSame(0.5, $row['peer']['mean']);
         self::assertSame(1.5, $row['spread']);
