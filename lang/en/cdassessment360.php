@@ -82,6 +82,7 @@ $string['draftsaved'] = 'Draft saved.';
 $string['edithistory'] = 'A new version preserves all closed assessments.';
 $string['editrubric'] = 'Edit rubric';
 $string['evaluate'] = 'Teacher assessment';
+$string['gradefailed'] = 'Moodle could not save the grade. Check the gradebook and try again.';
 $string['gradeissued'] = 'Grade sent to the gradebook.';
 $string['gradepreview'] = 'Teacher grade: {$a} / 100 (equal weight per criterion).';
 $string['gradeprotected'] = 'Moodle could not accept this grade. Check grade locks, manual overrides and item settings.';

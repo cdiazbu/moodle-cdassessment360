@@ -96,8 +96,11 @@ function cdassessment360_delete_instance($id): bool {
             $DB->delete_records('cdassessment360_rubric', ['assessmentid' => $id]);
             $activity = $DB->get_record('cdassessment360', ['id' => $id], '*', MUST_EXIST);
             if (\mod_cdassessment360\gradebook::item($activity)) {
-                grade_update('mod/cdassessment360', $activity->course, 'mod', 'cdassessment360', $id, 0, null,
-                    ['deleted' => 1]);
+                $source = 'mod/cdassessment360';
+                $status = grade_update($source, $activity->course, 'mod', 'cdassessment360', $id, 0, null, ['deleted' => 1]);
+                if ($status !== GRADE_UPDATE_OK) {
+                    throw new moodle_exception('gradefailed', 'mod_cdassessment360');
+                }
             }
             $DB->delete_records('cdassessment360', ['id' => $id]);
             $transaction->allow_commit();
@@ -145,8 +148,8 @@ function cdassessment360_pluginfile($course, $cm, $context, $filearea, $args, $f
  */
 function cdassessment360_grade_item_update(stdClass $activity): void {
     if (\mod_cdassessment360\gradebook::item($activity)) {
-        grade_update('mod/cdassessment360', $activity->course, 'mod', 'cdassessment360', $activity->id, 0, null,
-            ['itemname' => $activity->name]);
+        $details = ['itemname' => $activity->name];
+        grade_update('mod/cdassessment360', $activity->course, 'mod', 'cdassessment360', $activity->id, 0, null, $details);
     }
 }
 

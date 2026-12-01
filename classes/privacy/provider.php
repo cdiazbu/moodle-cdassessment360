@@ -384,8 +384,8 @@ final class provider implements
             $scope = "assessmentid = :id AND evaluatorid $actorsql";
             $teamparams = ['id' => $id] + $actors;
             $DB->delete_records_select('cdassessment360_airun', "assessmentid = :id AND ownerid $actorsql", $teamparams);
-            $DB->set_field_select('cdassessment360_result', 'gradeissuer', null,
-                "assessmentid = :id AND gradeissuer $actorsql", $teamparams);
+            $issuerscope = "assessmentid = :id AND gradeissuer $actorsql";
+            $DB->set_field_select('cdassessment360_result', 'gradeissuer', null, $issuerscope, $teamparams);
             $teams = $DB->get_records_select('cdassessment360_team', $scope, $teamparams, '', 'id');
             foreach ($teams as $team) {
                 get_file_storage()->delete_area_files($context->id, 'mod_cdassessment360', 'evidence', $team->id);

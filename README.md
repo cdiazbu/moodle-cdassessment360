@@ -43,6 +43,6 @@ Cada criterio muestra el nivel sugerido o la abstención, la justificación, una
 
 ## Comparar perspectivas
 
-Como docente, selecciona un estudiante y pulsa **Abrir evaluación** y **Comparar perspectivas**. Cada estudiante dispone del mismo enlace para su propio trabajo. Cada tabla corresponde a una versión de la rúbrica. Una celda pendiente indica que todavía no hay una valoración visible. Un nivel 0 sí cuenta.
+Como docente, selecciona un estudiante y pulsa **Abrir evaluación** y **Comparar perspectivas**. Cada estudiante dispone del mismo enlace para su propio trabajo. Cada tabla corresponde a una versión de la rúbrica y a una ronda de evaluación. Una celda pendiente indica que todavía no hay una valoración visible. Un nivel 0 sí cuenta.
 
 Por criterio se muestran la autoevaluación enviada, la media y el número de coevaluaciones publicadas y el nivel docente. La diferencia entre las perspectivas disponibles ayuda a comentar los descriptores con ejemplos. La contribución al equipo tiene su propia columna. En **Propuestas de IA**, el docente puede desplegar la comparación entre la sugerencia y su revisión del caso ficticio del puente.

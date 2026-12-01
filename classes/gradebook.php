@@ -70,8 +70,11 @@ final class gradebook {
         $mark = self::mark($selections);
         if ($item) {
             $grade = \grade_grade::fetch(['itemid' => $item->id, 'userid' => $userid]);
+            $now = time();
+            $duelock = ($item->locktime && $item->locktime <= $now)
+                || ($grade && $grade->locktime && $grade->locktime <= $now);
             if (
-                $item->is_locked($userid) || ($grade && $grade->is_overridden()) || $item->is_calculated()
+                $duelock || $item->is_locked($userid) || ($grade && $grade->is_overridden()) || $item->is_calculated()
                 || $item->gradetype != GRADE_TYPE_VALUE || $item->grademax != 100 || $item->grademin != 0
                 || $item->multfactor != 1 || $item->plusfactor != 0
             ) {
@@ -81,11 +84,13 @@ final class gradebook {
                 return;
             }
         }
-        $status = grade_update('mod/cdassessment360', $activity->course, 'mod', 'cdassessment360', $activity->id, 0,
-            ['userid' => $userid, 'rawgrade' => $mark],
-            ['itemname' => $activity->name, 'gradetype' => GRADE_TYPE_VALUE, 'grademax' => 100, 'grademin' => 0]);
+        $entry = ['userid' => $userid, 'rawgrade' => $mark];
+        $details = ['itemname' => $activity->name, 'gradetype' => GRADE_TYPE_VALUE, 'grademax' => 100, 'grademin' => 0];
+        $source = 'mod/cdassessment360';
+        $status = grade_update($source, $activity->course, 'mod', 'cdassessment360', $activity->id, 0, $entry, $details);
         if ($status !== GRADE_UPDATE_OK) {
-            throw new \moodle_exception('gradeprotected', 'mod_cdassessment360');
+            $reason = $status === GRADE_UPDATE_ITEM_LOCKED ? 'gradeprotected' : 'gradefailed';
+            throw new \moodle_exception($reason, 'mod_cdassessment360');
         }
     }
 }

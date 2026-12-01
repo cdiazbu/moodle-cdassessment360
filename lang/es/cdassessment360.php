@@ -82,6 +82,7 @@ $string['draftsaved'] = 'Borrador guardado.';
 $string['edithistory'] = 'Una versión nueva conserva todas las evaluaciones cerradas.';
 $string['editrubric'] = 'Editar rúbrica';
 $string['evaluate'] = 'Evaluación docente';
+$string['gradefailed'] = 'Moodle no pudo guardar la nota. Comprueba el libro de calificaciones y vuelve a intentarlo.';
 $string['gradeissued'] = 'Nota enviada al libro de calificaciones.';
 $string['gradepreview'] = 'Nota docente: {$a} / 100 (igual peso por criterio).';
 $string['gradeprotected'] = 'Moodle no pudo aceptar la nota. Comprueba los bloqueos, las sobrescrituras manuales y la configuración del elemento.';

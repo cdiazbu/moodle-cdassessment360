@@ -276,6 +276,7 @@ final class manual_assessment {
      */
     public function issue_grade(int $subjectid, int $resultid): void {
         global $DB, $USER;
+        require_capability('mod/cdassessment360:view', $this->context);
         require_capability('moodle/grade:edit', $this->context);
         require_capability('mod/cdassessment360:evaluate', $this->context);
         $this->write(function (int $instanceid) use ($DB, $USER, $subjectid, $resultid): int {
