@@ -82,7 +82,8 @@ foreach ($service->history() as $run) {
             'suggestion' => $item['level'] === null ? get_string('aiabstained', 'mod_cdassessment360') : $levels[$item['level']],
             'ref' => $item['ref'], 'quote' => $item['quote'], 'reason' => $item['reason'], 'limitation' => $item['limitation'],
             'difference' => $item['level'] !== null && isset($decision['level'])
-                ? format_float(abs($item['level'] - $decision['level']), 2) : get_string('comparenotapplicable', 'mod_cdassessment360'),
+                ? format_float(abs($item['level'] - $decision['level']), 2)
+                : get_string('comparenotapplicable', 'mod_cdassessment360'),
             'canaccept' => $item['level'] !== null, 'open' => !$decision,
             'decision' => $decision ? get_string('ai' . $decision['action'], 'mod_cdassessment360') : '',
             'chosen' => $decision !== null && $decision['level'] !== null ? $levels[$decision['level']] : '',
