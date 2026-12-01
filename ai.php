@@ -81,6 +81,8 @@ foreach ($service->history() as $run) {
             'name' => $criteria[$i]['name'], 'criterion' => $i, 'levels' => $options,
             'suggestion' => $item['level'] === null ? get_string('aiabstained', 'mod_cdassessment360') : $levels[$item['level']],
             'ref' => $item['ref'], 'quote' => $item['quote'], 'reason' => $item['reason'], 'limitation' => $item['limitation'],
+            'difference' => $item['level'] !== null && isset($decision['level'])
+                ? format_float(abs($item['level'] - $decision['level']), 2) : get_string('comparenotapplicable', 'mod_cdassessment360'),
             'canaccept' => $item['level'] !== null, 'open' => !$decision,
             'decision' => $decision ? get_string('ai' . $decision['action'], 'mod_cdassessment360') : '',
             'chosen' => $decision !== null && $decision['level'] !== null ? $levels[$decision['level']] : '',
@@ -90,6 +92,7 @@ foreach ($service->history() as $run) {
     $runs[] = [
         'runid' => $run->id, 'version' => get_string('versionlabel', 'mod_cdassessment360', $run->revision),
         'when' => userdate($run->timecreated), 'status' => get_string($status, 'mod_cdassessment360'), 'items' => $items,
+        'hasitems' => (bool)$items,
     ];
 }
 $rubric = (new manual_assessment($context))->current_rubric();

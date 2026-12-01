@@ -363,7 +363,7 @@ final class manual_assessment {
             $params += ['self' => self::SELF, 'teacher' => self::TEACHER, 'published' => self::PUBLISHED];
         }
         return $DB->get_records_sql(
-            "SELECT r.id, r.timecreated, r.selections, r.perspective, r.state, v.revision, v.definition
+            "SELECT r.id, r.timecreated, r.selections, r.perspective, r.state, r.rubricid, v.revision, v.definition
                FROM {cdassessment360_result} r
                JOIN {cdassessment360_rubric} v ON v.id = r.rubricid AND v.assessmentid = r.assessmentid
               WHERE r.assessmentid = :instanceid AND r.subjectid = :subjectid AND r.state > :draft

@@ -28,5 +28,8 @@ Feature: Review an AI proposal privately against fictional evidence
     And I should see "Partial"
     And I should see "Supported" in the ".ai-suggestion" "css_element"
     And I should not see "Discard proposal"
+    When I click on ".ai-comparison summary" "css_element"
+    Then I should see "Measurement" in the "th[scope='row']" "css_element"
+    And I should see "1.00" in the "table.generaltable" "css_element"
     When I am on the "Bridge trial" "cdassessment360 activity" page logged in as "learner"
     Then I should not see "AI proposals"

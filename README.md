@@ -40,3 +40,9 @@ El archivo se descarga como `evidence.txt`. Su contenido lo revisa el docente: e
 Activa **Habilitar propuestas de IA con material ficticio** en los ajustes del módulo y en la actividad. Publica una rúbrica ficticia y, como docente, abre **Propuestas de IA**. Comprueba los descriptores y las dos observaciones del ensayo de un puente de papel antes de solicitar una propuesta. Moodle necesita un proveedor de generación de texto habilitado y la aceptación de su política de IA por el docente.
 
 Cada criterio muestra el nivel sugerido o la abstención, la justificación, una limitación y, cuando hay nivel, una cita literal con su referencia. El docente puede aceptar, elegir otro nivel o descartar. Una decisión cerrada permanece junto a la propuesta original en el historial privado. La generación y la revisión funcionan independientemente de las valoraciones humanas y del libro de calificaciones.
+
+## Comparar perspectivas
+
+Como docente, selecciona un estudiante y pulsa **Abrir evaluación** y **Comparar perspectivas**. Cada estudiante dispone del mismo enlace para su propio trabajo. Cada tabla corresponde a una versión de la rúbrica. Una celda pendiente indica que todavía no hay una valoración visible. Un nivel 0 sí cuenta.
+
+Por criterio se muestran la autoevaluación enviada, la media y el número de coevaluaciones publicadas y el nivel docente. La diferencia entre las perspectivas disponibles ayuda a comentar los descriptores con ejemplos. La contribución al equipo tiene su propia columna. En **Propuestas de IA**, el docente puede desplegar la comparación entre la sugerencia y su revisión del caso ficticio del puente.

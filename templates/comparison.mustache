@@ -1,0 +1,35 @@
+{{!
+    This file is part of Moodle - https://moodle.org/
+    SPDX-License-Identifier: GPL-3.0-or-later
+}}
+{{!
+    @template mod_cdassessment360/comparison
+
+    Show one table per compatible rubric version.
+
+    Example context (json):
+    {"back": "/mod/cdassessment360/view.php?id=1", "tables": []}
+}}
+<p><a href="{{back}}">{{#str}} backtoassessment, mod_cdassessment360 {{/str}}</a></p>
+{{^tables}}<p>{{#str}} norubric, mod_cdassessment360 {{/str}}</p>{{/tables}}
+{{#tables}}
+<div class="table-responsive">
+    <table class="table generaltable">
+        <caption class="caption-top">{{caption}}</caption>
+        <thead><tr>
+            <th scope="col">{{#str}} criterionname, mod_cdassessment360 {{/str}}</th>
+            <th scope="col">{{#str}} selfassessment, mod_cdassessment360 {{/str}}</th>
+            <th scope="col">{{#str}} comparepeers, mod_cdassessment360 {{/str}}</th>
+            <th scope="col">{{#str}} compareteacher, mod_cdassessment360 {{/str}}</th>
+            <th scope="col">{{#str}} peercontribution, mod_cdassessment360 {{/str}}</th>
+            <th scope="col">{{#str}} comparefeedback, mod_cdassessment360 {{/str}}</th>
+        </tr></thead>
+        <tbody>
+        {{#rows}}
+        <tr><th scope="row">{{name}}</th>{{#cells}}<td>{{text}}</td>{{/cells}}<td>{{feedback}}</td></tr>
+        {{/rows}}
+        </tbody>
+    </table>
+</div>
+{{/tables}}
+<p>{{#str}} comparescale, mod_cdassessment360 {{/str}}</p>

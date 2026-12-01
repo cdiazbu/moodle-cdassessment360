@@ -48,10 +48,18 @@ Feature: Close a teacher assessment against a versioned rubric
     When I am on the "Oral presentation" "cdassessment360 activity" page logged in as "instructor"
     And I set the field "Choose a student" to "Alex Student"
     And I press "Open assessment"
+    And I follow "Compare perspectives"
+    Then I should see "Gap of 1.00 levels. Discuss the descriptors" in the "table.generaltable" "css_element"
+    When I follow "Back to the activity"
     And I press "Publish teacher assessment"
     When I am on the "Oral presentation" "cdassessment360 activity" page logged in as "learner"
     Then I should see "Published teacher assessment"
     And I should see "Self-assessment submitted"
+    When I follow "Compare perspectives"
+    Then I should see "Rubric version 1" in the "table caption" "css_element"
+    And I should see "Argument" in the "th[scope='row']" "css_element"
+    And I should see "Gap of 1.00 levels. Find an example" in the "table.generaltable" "css_element"
+    And I should see "Pending" in the "table.generaltable" "css_element"
 
   Scenario: Team members review an individual contribution and receive an anonymous published result
     Given the following "groups" exist:
