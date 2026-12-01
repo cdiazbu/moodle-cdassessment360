@@ -103,6 +103,8 @@ jobs:
           test -s "$CD360_EVIDENCE/orca.txt"
           test -s "$CD360_EVIDENCE/comparison.png"
           test -s "$CD360_EVIDENCE/activity-chooser.png"
+          test -s "$CD360_EVIDENCE/review-excerpt.png"
+          test -s "$CD360_EVIDENCE/grade-preview.png"
           test -s "$CD360_EVIDENCE/assessment-workspace.png"
       - name: Save synthetic accessibility evidence
         if: success() && matrix.db == 'pgsql'

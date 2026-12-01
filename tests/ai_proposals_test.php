@@ -89,12 +89,15 @@ final class ai_proposals_test extends \advanced_testcase {
      * Hidden and cross-course assignments cannot be exposed to a participant.
      */
     public function test_assignment_scope(): void {
+        global $DB;
         $this->resetAfterTest();
         $this->setAdminUser();
         $generator = $this->getDataGenerator();
         $course = $generator->create_course();
         $other = $generator->create_course();
-        $visible = $generator->create_module('assign', ['course' => $course->id]);
+        $visible = $generator->create_module('assign', [
+            'course' => $course->id, 'assignsubmission_onlinetext_enabled' => 1,
+        ]);
         $hidden = $generator->create_module('assign', ['course' => $course->id, 'visible' => 0]);
         $foreign = $generator->create_module('assign', ['course' => $other->id]);
         $student = $generator->create_and_enrol($course);
@@ -103,6 +106,12 @@ final class ai_proposals_test extends \advanced_testcase {
         self::assertArrayHasKey($visible->cmid, $targets);
         self::assertArrayNotHasKey($hidden->cmid, $targets);
         self::assertArrayNotHasKey($foreign->cmid, $targets);
+        $cm = $targets[$visible->cmid];
+        self::assertTrue(assignment_link::submission_pending($cm));
+        $assign = new \assign($cm->context, $cm, $course);
+        $submission = $assign->get_user_submission($student->id, true);
+        $DB->set_field('assign_submission', 'status', ASSIGN_SUBMISSION_STATUS_SUBMITTED, ['id' => $submission->id]);
+        self::assertFalse(assignment_link::submission_pending($cm));
         $invalid = (object)['course' => $course->id, 'assignmentcmid' => $foreign->cmid];
         $this->assert_error('invalidassignment', fn() => assignment_link::validate($invalid));
     }

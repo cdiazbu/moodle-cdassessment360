@@ -101,11 +101,12 @@ class behat_mod_cdassessment360 extends behat_base {
      * Capture the teacher workspace or the chooser on the test site.
      *
      * @Then I capture the assessment workspace
+     * @Then I capture the :name pilot screen
      * @param string $name Evidence filename without extension
      */
     public function save_workspace_image(string $name = 'assessment-workspace'): void {
         $directory = getenv('CD360_EVIDENCE');
-        if ($directory) {
+        if ($directory && in_array($name, ['activity-chooser', 'assessment-workspace', 'review-excerpt', 'grade-preview'], true)) {
             file_put_contents($directory . '/' . $name . '.png', $this->getSession()->getScreenshot());
         }
     }

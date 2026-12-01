@@ -74,6 +74,7 @@ Feature: Close a teacher assessment against a versioned rubric
     Then I should see "Teacher grade: 100.00 / 100"
     And I should see "Gradebook column: Oral presentation"
     And I should see "Grades awaiting issue in this round: 1"
+    And I capture the "grade-preview" pilot screen
     When I press "Send grade to the gradebook"
     Then I should see "Grade sent to the gradebook."
     When I press "Open next round"
@@ -117,6 +118,7 @@ Feature: Close a teacher assessment against a versioned rubric
     When I am on the "Oral presentation" "cdassessment360 activity" page logged in as "learner"
     And I follow "Review the assigned work"
     Then I should see "Both samples cooled by six degrees."
+    And I capture the "review-excerpt" pilot screen
     And I set the field "Argument" to "Partial"
     And I press "Submit peer assessment"
     Then I should see "Peer assessment submitted"
