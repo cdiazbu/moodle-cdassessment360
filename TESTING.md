@@ -125,3 +125,7 @@ La matriz de Moodle 4.5 ejecuta PHPUnit con PostgreSQL y MariaDB. El caso test_r
 En la [primera ejecución](https://github.com/cdiazbu/moodle-cdassessment360/actions/runs/46633220945) Chrome completó cuatro escenarios y 163 pasos. La prueba de duplicación se corrigió para admitir las filas vacías que Moodle crea en el libro del curso y exigir que ninguna contenga nota bruta, nota final o comentario. En PostgreSQL se aisló la prueba que provoca reversiones intencionadas por bloqueo de nota. También se corrigió el formato de llamadas indicado por PHPCS.
 
 En el commit afba6fa, MariaDB completó 25 pruebas y 204 aserciones. Se comprobó además la eliminación de las notas e historial mediante el proveedor de privacidad de Moodle y que una resincronización posterior no los recrea. Comandos de la matriz: moodle-plugin-ci phplint, phpcs, phpdoc, mustache, phpunit y behat con el perfil chrome, además de admin/cli/upgrade.php. [Resultados por paso](https://github.com/cdiazbu/moodle-cdassessment360/actions/runs/46633968823) · [Comprobaciones del último commit de la PR](https://github.com/cdiazbu/moodle-cdassessment360/pull/21/checks)
+
+## A11 · Verificación de la candidata
+
+La [guía reproducible](docs/CANDIDATA.md) describe la matriz, el paquete de prueba, los permisos, la restauración y el recorrido de teclado con lector de pantalla. El workflow conserva por separado el ZIP instalable y la evidencia del comparador.

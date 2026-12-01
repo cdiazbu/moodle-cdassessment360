@@ -62,6 +62,19 @@ jobs:
           export NVM_DIR="$HOME/.nvm"
           ci/bin/moodle-plugin-ci install --repo="$GITHUB_WORKSPACE/core-source" --branch=audit-baseline --plugin=./plugin --db-host=127.0.0.1
           test "$(git -C moodle rev-parse HEAD)" = "$(git -C core-source rev-parse HEAD)"
+      - name: Build and verify the installable test archive
+        run: |
+          git -C plugin archive --format=zip --prefix=cdassessment360/ --output="$RUNNER_TEMP/candidate.zip" HEAD -- \
+            ':(top,glob)*.php' backup classes db lang templates tests LICENSE README.md docs/THIRD_PARTY.md
+          python3 plugin/.github/qa/check_package.py "$RUNNER_TEMP/candidate.zip" plugin
+          sha256sum "$RUNNER_TEMP/candidate.zip"
+      - name: Save the test package
+        if: matrix.db == 'pgsql'
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: cdassessment360-test-package
+          path: ${{ runner.temp }}/candidate.zip
+          retention-days: 30
       - name: PHP syntax
         if: ${{ !cancelled() && steps.install.outcome == 'success' }}
         run: ci/bin/moodle-plugin-ci phplint
@@ -79,7 +92,41 @@ jobs:
         run: ci/bin/moodle-plugin-ci phpunit
       - name: Behat in Chrome
         if: ${{ !cancelled() && steps.install.outcome == 'success' && matrix.db == 'pgsql' }}
-        run: ci/bin/moodle-plugin-ci behat --profile chrome
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends orca speech-dispatcher-espeak-ng at-spi2-core dbus-x11 python3-selenium
+          export CD360_READER_CHECK=1
+          export CD360_EVIDENCE="$RUNNER_TEMP/cd360-evidence"
+          mkdir "$CD360_EVIDENCE"
+          ci/bin/moodle-plugin-ci behat --profile chrome
+          test -s "$CD360_EVIDENCE/orca.txt"
+          test -s "$CD360_EVIDENCE/comparison.png"
+      - name: Save synthetic accessibility evidence
+        if: success() && matrix.db == 'pgsql'
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: comparison-accessibility
+          path: ${{ runner.temp }}/cd360-evidence/
+          retention-days: 30
+      - name: Install the package on a clean site without Rubric AI
+        run: |
+          # Isolate the normal CLI database/cache from the following upgrade scenario.
+          staging="$(mktemp -d)"
+          mv moodle/mod/cdassessment360 "$staging/source"
+          unzip -q "$RUNNER_TEMP/candidate.zip" -d moodle/mod
+          cp moodle/config.php "$staging/config.php"
+          python3 plugin/.github/qa/clean_config.py moodle/config.php "$staging/data"
+          php moodle/admin/cli/install_database.php --agree-license --adminpass="$(openssl rand -hex 18)Aa1!" --fullname='Clean QA' --shortname=clean
+          php plugin/.github/qa/site.inc clean
+          php moodle/admin/cli/check_database_schema.php
+          mv "$staging/config.php" moodle/config.php
+      - name: Check out audited Rubric AI for the migration
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          repository: cdiazbu/moodle-local_rubricaia
+          ref: c8dd85f496bb7e80588086eb42f842e67008c016
+          path: moodle/local/rubricaia
+          persist-credentials: false
       - name: Upgrade existing A05 results and A07 peer allocations
         if: ${{ !cancelled() && steps.install.outcome == 'success' }}
         run: |
@@ -97,6 +144,8 @@ jobs:
           <?php
           define('CLI_SCRIPT', true);
           require 'moodle/config.php';
+          require 'plugin/.github/qa/native_fixture.inc';
+          cd360_seed_native_fixture();
           $now = time();
           $id = $DB->insert_record('cdassessment360', (object)[
               'course' => SITEID, 'name' => 'Synthetic upgrade fixture', 'intro' => '',
@@ -157,3 +206,5 @@ jobs:
           $DB->insert_record('cdassessment360_result', $row);
           echo "Existing teacher result retained; self-assessment can coexist.\n";
           PHP
+          php plugin/.github/qa/site.inc upgraded
+          php moodle/admin/cli/check_database_schema.php

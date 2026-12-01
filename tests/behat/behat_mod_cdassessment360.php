@@ -64,6 +64,26 @@ class behat_mod_cdassessment360 extends behat_base {
     }
 
     /**
+     * Run the optional desktop screen reader against the live synthetic student page.
+     *
+     * @Then I check the comparison with the configured screen reader
+     */
+    public function check_comparison_reader(): void {
+        if (getenv('CD360_READER_CHECK') !== '1') {
+            return;
+        }
+        $page = new moodle_url($this->getSession()->getCurrentUrl());
+        $login = new moodle_url('/auth/tests/behat/login.php', [
+            'username' => 'learner', 'wantsurl' => $page->out_as_local_url(false),
+        ]);
+        $runner = getenv('GITHUB_WORKSPACE') . '/plugin/.github/qa/reader.sh';
+        $command = ['xvfb-run', '-a', 'dbus-run-session', '--', 'bash', $runner, $login->out(false)];
+        $process = new \Symfony\Component\Process\Process($command);
+        $process->setTimeout(100);
+        $process->mustRun();
+    }
+
+    /**
      * Remember the actual URL presented by Moodle.
      *
      * @Given I remember the team evidence link

@@ -2,7 +2,7 @@
 
 Proyecto libre para evaluar con una rúbrica común desde las perspectivas del estudiante, sus compañeros y el docente. Las propuestas de IA serán opcionales y revisables.
 
-**Estado a 29 de noviembre de 2026.** La actividad alfa incluye evaluación docente y autoevaluación para Moodle de pruebas. [Pruebas](TESTING.md) · [Backlog](BACKLOG.md)
+**Candidata de desarrollo para Moodle 4.5.** Incluye evaluación docente, autoevaluación, coevaluación, evaluación cooperativa, propuestas de IA sobre un caso ficticio, comparación por criterio, reevaluación y publicación docente de notas. El paquete instalable de ensayo y sus comprobaciones se describen en la [guía de verificación](docs/CANDIDATA.md). [Pruebas](TESTING.md) · [Backlog](BACKLOG.md)
 
 - [Auditoría de CD Rubric AI 1.1.1](docs/AUDIT.md) y [matriz de reutilización](docs/REUSE_AUDIT.md).
 - [Arquitectura y plan de implementación](ARCHITECTURE.md), [ADR y estrategia de migración](docs/adr/0001-component-and-migration.md) y [roadmap](ROADMAP.md).

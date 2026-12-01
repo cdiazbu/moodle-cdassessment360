@@ -10,7 +10,7 @@
 | 0.6 | Comparador 360 | Tabla por criterio para el trabajo individual y comparación privada del caso ficticio de A08. |
 | 0.7 | Feedback, mejora y reevaluación básica | Rondas de actividad con conservación del historial |
 | 0.8 | Integración con actividades y gradebook | Envío explícito de la nota docente al libro. Integraciones con otras actividades pendientes |
-| 0.9 | Estabilización, accesibilidad, privacidad, migración y documentación | Pendiente |
+| 0.9 | Estabilización, accesibilidad, privacidad, migración y documentación | Ensayo A11 en dos bases de datos. [Cobertura](docs/CANDIDATA.md) |
 | 1.0 | Candidata estable para Moodle Plugins Directory | Pendiente |
 
 Cada etapa requiere criterios de aceptación, pruebas reproducibles, revisión de seguridad y cambios documentados. No publicar por numeración únicamente. Priorizar flujo humano completo, comparador y propuestas IA revisables; funciones avanzadas de Studio excluidas.

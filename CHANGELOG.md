@@ -23,3 +23,5 @@ A07 quedó integrado en develop. A08 incorpora propuestas de IA opcionales sobre
 A09 añade comparación por criterio y versión, medias de pares moderadas y feedback según el rol. La revisión de una propuesta ficticia de IA dispone de una tabla privada con la diferencia de niveles.
 
 - A10 añade rondas de reevaluación con historial, vista previa sobre 100 y envío explícito al libro con protección de bloqueos y sobrescrituras.
+
+- A11 incorpora un paquete de ensayo, instalación limpia y actualización en coexistencia con Rubric AI, validación de esquemas y prueba de teclado y lector de pantalla en el comparador.
