@@ -94,8 +94,19 @@ class behat_mod_cdassessment360 extends behat_base {
         if (!$this->getSession()->wait(5000, $script)) {
             throw new ExpectationException('Missing or broken assessment icon.', $this->getSession());
         }
-        if ($directory = getenv('CD360_EVIDENCE')) {
-            file_put_contents($directory . '/activity-chooser.png', $this->getSession()->getScreenshot());
+        $this->save_workspace_image('activity-chooser');
+    }
+
+    /**
+     * Capture the teacher workspace or the chooser on the test site.
+     *
+     * @Then I capture the assessment workspace
+     * @param string $name Evidence filename without extension
+     */
+    public function save_workspace_image(string $name = 'assessment-workspace'): void {
+        $directory = getenv('CD360_EVIDENCE');
+        if ($directory) {
+            file_put_contents($directory . '/' . $name . '.png', $this->getSession()->getScreenshot());
         }
     }
 

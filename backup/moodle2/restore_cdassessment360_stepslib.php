@@ -193,7 +193,9 @@ class restore_cdassessment360_activity_structure_step extends restore_activity_s
         }
     }
 
-    /** Resolve the linked assignment only when it was included in this restore. */
+    /**
+     * Resolve the linked assignment only when it was included in this restore.
+     */
     protected function after_restore() {
         global $DB;
         $activity = $this->get_task();

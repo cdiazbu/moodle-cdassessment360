@@ -101,6 +101,8 @@ jobs:
           ci/bin/moodle-plugin-ci behat --profile chrome
           test -s "$CD360_EVIDENCE/orca.txt"
           test -s "$CD360_EVIDENCE/comparison.png"
+          test -s "$CD360_EVIDENCE/activity-chooser.png"
+          test -s "$CD360_EVIDENCE/assessment-workspace.png"
       - name: Save synthetic accessibility evidence
         if: success() && matrix.db == 'pgsql'
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4

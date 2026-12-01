@@ -85,7 +85,9 @@ final class ai_proposals_test extends \advanced_testcase {
         $this->assert_error('aidisabled', fn() => rubric_designer::draft($context, 'Trial', 1));
     }
 
-    /** Hidden and cross-course assignments cannot be exposed to a participant. */
+    /**
+     * Hidden and cross-course assignments cannot be exposed to a participant.
+     */
     public function test_assignment_scope(): void {
         $this->resetAfterTest();
         $this->setAdminUser();

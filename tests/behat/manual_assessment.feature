@@ -191,6 +191,7 @@ Feature: Close a teacher assessment against a versioned rubric
     When I set the field "Linked assignment" to "Field notes"
     And I press "Save and display"
     Then I should see "Assessment workspace"
+    And I capture the assessment workspace
     When I am on the "Oral presentation" "cdassessment360 activity" page logged in as "learner"
     And I follow "Linked assignment · Field notes"
     Then I should see "Field notes"
