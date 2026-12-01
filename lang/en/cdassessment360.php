@@ -211,3 +211,4 @@ $string['allocatefirst'] = 'Assign the first reviewers';
 $string['openevaluations'] = 'Open student assessments';
 $string['gradespending'] = 'Grades awaiting issue in this round: {$a}';
 $string['gradecolumn'] = 'Gradebook column:';
+$string['publishpending'] = 'Assessments awaiting publication: {$a}';

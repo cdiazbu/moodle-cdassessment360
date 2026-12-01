@@ -211,3 +211,4 @@ $string['allocatefirst'] = 'Asignar los primeros revisores';
 $string['openevaluations'] = 'Abrir las evaluaciones del alumnado';
 $string['gradespending'] = 'Notas pendientes de envío en esta ronda: {$a}';
 $string['gradecolumn'] = 'Columna del libro de calificaciones:';
+$string['publishpending'] = 'Evaluaciones pendientes de publicación: {$a}';

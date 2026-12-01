@@ -141,3 +141,5 @@ Una ejecución paralela recibió un HTTP 503 al descargar dos paquetes del siste
 ## Diseñador y Tarea vinculada
 
 La suite incluye generación mediante Moodle con transporte simulado, edición y publicación independiente, respuesta inválida, IA desactivada, visibilidad y pertenencia de las tareas al curso. El ZIP incorpora el monologo de Moodle y los estilos de la actividad.
+
+La candidata del piloto verifica el extracto por asignación, su restauración con usuarios, los cambios antes y después del envío, los enlaces por rol y la columna del libro. El trabajo manual del workflow permite repetir tres generaciones reales con Qwen2.5 en el runner; la prueba con tres docentes se registra aparte en [PILOTO](docs/PILOTO.md).

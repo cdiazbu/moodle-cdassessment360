@@ -117,6 +117,7 @@ final class peer_allocations {
      */
     public function teaching_allocations(): array {
         global $DB;
+        require_capability('mod/cdassessment360:evaluate', $this->context);
         $students = $this->manual->subjects();
         $cm = $this->course_module();
         $rubric = $this->manual->current_rubric();

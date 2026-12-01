@@ -447,11 +447,23 @@ final class manual_assessment_test extends advanced_testcase {
         $version = $manual->publish(0, ['Argument'], [['Missing', 'Partial', 'Supported']]);
         $peer = $allocations->assign($version, (int)$student->id, (int)$recipient->id);
         $this->setUser($student);
-        $first = $reviews->submit($peer, 0, [1]);
+        try {
+            $reviews->submit($peer, 0, [1], hash('sha256', 'Old excerpt'));
+            self::fail('An obsolete excerpt was accepted.');
+        } catch (moodle_exception $e) {
+            self::assertSame('peerreviewchanged', $e->errorcode);
+        }
+        $first = $reviews->submit($peer, 0, [1], hash('sha256', ''));
         self::assertSame($first, $reviews->submit($peer, 0, [1]));
         $this->setUser($recipient);
         self::assertSame([], $reviews->received());
         $this->setUser($teacher);
+        try {
+            $allocations->assign($version, (int)$student->id, (int)$recipient->id, false, 'Changed after first review');
+            self::fail('Submitted evidence was replaced.');
+        } catch (moodle_exception $e) {
+            self::assertSame('excerptlocked', $e->errorcode);
+        }
         $returned = $reviews->moderate($peer, 1, peer_reviews::RETURNED, 2);
         self::assertSame($returned, $reviews->moderate($peer, 1, peer_reviews::RETURNED, 2));
         $this->setUser($student);
@@ -524,7 +536,7 @@ final class manual_assessment_test extends advanced_testcase {
         $reviews = new peer_reviews($context);
         $this->setUser($teacher);
         $version = $manual->publish(0, ['Argument'], [['Missing', 'Partial', 'Supported']]);
-        $peer = $allocations->assign($version, (int)$student->id, (int)$recipient->id, true);
+        $peer = $allocations->assign($version, (int)$student->id, (int)$recipient->id, true, 'Reviewed team contribution.');
         $this->setUser($student);
         $reviews->submit($peer, 0, [2]);
         $this->setUser($teacher);
@@ -604,6 +616,7 @@ final class manual_assessment_test extends advanced_testcase {
         self::assertSame('Collective prototype', $restoredfile->get_content());
         $restored = $DB->get_record('cdassessment360_peer', ['assessmentid' => $newid], '*', MUST_EXIST);
         self::assertSame(1, (int)$restored->contribution);
+        self::assertSame('Reviewed team contribution.', $restored->excerpt);
         self::assertNotEquals($peer, $restored->id);
         self::assertEquals($recipient->id, $restored->subjectid);
         $events = array_values($DB->get_records('cdassessment360_peerevent', ['peerid' => $restored->id], 'revision ASC'));

@@ -68,7 +68,7 @@ if (data_submitted()) {
                 }
                 $selections[$index] = (int)$selection;
             }
-            $reviews->submit($reviewid, $revision, $selections);
+            $reviews->submit($reviewid, $revision, $selections, required_param('excerptkey', PARAM_ALPHANUM));
             redirect(new moodle_url($url, ['review' => $reviewid]), get_string('peersubmitted', 'mod_cdassessment360'));
         }
         if ($action === 'moderate') {
@@ -199,6 +199,7 @@ echo $OUTPUT->render_from_template('mod_cdassessment360/peer_allocations', [
     'showreview' => (bool)$reviewid,
     'reviewfocus' => $reviewfocus,
     'excerpt' => $excerpt,
+    'excerptkey' => hash('sha256', (string)$excerpt),
     'hasexcerpt' => $excerpt !== null && $excerpt !== '',
     'timeline' => $timeline,
     'showform' => (bool)$formcriteria,

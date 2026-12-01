@@ -1,5 +1,6 @@
 name: CD Assessment 360 Moodle tests
 on:
+  workflow_dispatch:
   push:
     branches: ['feat/**', 'fix/**']
   pull_request:
@@ -65,7 +66,7 @@ jobs:
       - name: Build and verify the installable test archive
         run: |
           git -C plugin -c core.autocrlf=false archive --format=zip --prefix=cdassessment360/ --output="$RUNNER_TEMP/candidate.zip" HEAD -- \
-            ':(top,glob)*.php' backup classes db lang pix styles.css templates tests LICENSE README.md docs/THIRD_PARTY.md
+            ':(top,glob)*.php' backup classes db lang pix styles.css templates tests LICENSE README.md docs/THIRD_PARTY.md docs/PILOTO.md
           python3 plugin/.github/qa/check_package.py "$RUNNER_TEMP/candidate.zip" plugin
           sha256sum "$RUNNER_TEMP/candidate.zip"
       - name: Save the test package
@@ -223,7 +224,10 @@ jobs:
           php plugin/.github/qa/site.inc upgraded
           php moodle/admin/cli/check_database_schema.php
       - name: Pilot three fictional briefs with a local model through Moodle
-        if: success() && github.event_name == 'push' && github.ref == 'refs/heads/feat/peer-evidence-pilot' && matrix.db == 'mariadb'
+        if: >-
+          success() && matrix.db == 'mariadb' &&
+          (github.event_name == 'workflow_dispatch' ||
+          (github.event_name == 'push' && github.ref == 'refs/heads/feat/peer-evidence-pilot'))
         timeout-minutes: 18
         run: |
           docker run -d --name rubric-model -p 127.0.0.1:11434:11434 ollama/ollama@sha256:ceaad0844eda02ddc59d9b40551de7264a564ba7a16a90e241d1c582f0df992d

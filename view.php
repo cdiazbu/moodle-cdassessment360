@@ -300,15 +300,24 @@ if ($rubric && ($canevaluate || $canself)) {
     }
 }
 if ($rubric && $canevaluate && $students) {
-    $pending = $DB->get_records_menu('cdassessment360_result', [
+    $scoped = array_flip(array_column($students, 'id'));
+    $records = $DB->get_records('cdassessment360_result', [
         'rubricid' => $rubric->id, 'perspective' => manual_assessment::TEACHER,
-        'state' => manual_assessment::PUBLISHED, 'gradeissued' => 0,
-    ], 'subjectid', 'subjectid, id');
-    $pending = array_intersect_key($pending, array_flip(array_column($students, 'id')));
+    ], 'subjectid', 'subjectid, id, state, gradeissued');
+    $records = array_intersect_key($records, $scoped);
+    $closed = array_filter($records, static fn($r) => (int)$r->state === manual_assessment::SUBMITTED);
+    $pending = array_filter($records, static fn($r) => (int)$r->state === manual_assessment::PUBLISHED && !$r->gradeissued);
+    if ($closed) {
+        $first = reset($closed);
+        $target = new moodle_url($url, ['subject' => $first->subjectid], 'result-' . $first->id);
+        $addaction('publishpending', $target, count($closed));
+    }
     if ($pending && has_capability('moodle/grade:edit', $context)) {
-        $first = array_key_first($pending);
-        $addaction('gradespending', new moodle_url($url, ['subject' => $first], 'result-' . $pending[$first]), count($pending));
-    } else {
+        $first = reset($pending);
+        $target = new moodle_url($url, ['subject' => $first->subjectid], 'result-' . $first->id);
+        $addaction('gradespending', $target, count($pending));
+    }
+    if (count($scoped) > count($records)) {
         $addaction('openevaluations', new moodle_url($url, null, 'cd360-evaluate'));
     }
 }
