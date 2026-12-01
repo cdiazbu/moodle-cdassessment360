@@ -39,6 +39,12 @@ class mod_cdassessment360_mod_form extends moodleform_mod {
         $form->setType('name', PARAM_TEXT);
         $form->addRule('name', null, 'required', null, 'client');
         $this->standard_intro_elements();
+        $options = [0 => get_string('standalone', 'mod_cdassessment360')];
+        foreach (\mod_cdassessment360\assignment_link::available($this->get_course()->id) as $assignment) {
+            $options[$assignment->id] = $assignment->get_formatted_name();
+        }
+        $form->addElement('select', 'assignmentcmid', get_string('linkedassignment', 'mod_cdassessment360'), $options);
+        $form->addHelpButton('assignmentcmid', 'linkedassignment', 'mod_cdassessment360');
         if (get_config('mod_cdassessment360', 'enableai')) {
             $form->addElement('advcheckbox', 'enableai', get_string('aienable', 'mod_cdassessment360'));
             $form->setDefault('enableai', 0);

@@ -65,7 +65,7 @@ jobs:
       - name: Build and verify the installable test archive
         run: |
           git -C plugin -c core.autocrlf=false archive --format=zip --prefix=cdassessment360/ --output="$RUNNER_TEMP/candidate.zip" HEAD -- \
-            ':(top,glob)*.php' backup classes db lang templates tests LICENSE README.md docs/THIRD_PARTY.md
+            ':(top,glob)*.php' backup classes db lang pix styles.css templates tests LICENSE README.md docs/THIRD_PARTY.md
           python3 plugin/.github/qa/check_package.py "$RUNNER_TEMP/candidate.zip" plugin
           sha256sum "$RUNNER_TEMP/candidate.zip"
       - name: Save the test package

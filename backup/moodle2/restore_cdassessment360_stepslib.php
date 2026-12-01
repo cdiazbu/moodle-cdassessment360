@@ -141,6 +141,10 @@ class restore_cdassessment360_activity_structure_step extends restore_activity_s
         global $DB;
         $data = (object)$data;
         $data->course = $this->get_courseid();
+        if (!empty($data->assignmentcmid)) {
+            $this->set_mapping('cdassessment360_target', $data->id, (int)$data->assignmentcmid);
+        }
+        $data->assignmentcmid = 0;
         unset($data->id);
         $this->apply_activity_instance($DB->insert_record('cdassessment360', $data));
     }
@@ -186,6 +190,17 @@ class restore_cdassessment360_activity_structure_step extends restore_activity_s
         $this->add_related_files('mod_cdassessment360', 'intro', null);
         if ($this->get_setting_value('userinfo')) {
             $this->add_related_files('mod_cdassessment360', 'evidence', 'cdassessment360_team');
+        }
+    }
+
+    /** Resolve the linked assignment only when it was included in this restore. */
+    protected function after_restore() {
+        global $DB;
+        $activity = $this->get_task();
+        $oldtarget = $this->get_mappingid('cdassessment360_target', $activity->get_old_activityid());
+        $target = $oldtarget ? $this->get_mappingid('course_module', $oldtarget) : 0;
+        if ($target && get_coursemodule_from_id('assign', $target, $this->get_courseid())) {
+            $DB->set_field('cdassessment360', 'assignmentcmid', $target, ['id' => $activity->get_activityid()]);
         }
     }
 }

@@ -17,12 +17,19 @@
     }
 }}
 {{#error}}<div class="alert alert-danger" role="alert">{{error}}</div>{{/error}}
-{{#compareurl}}<p><a href="{{compareurl}}">{{#str}} comparetitle, mod_cdassessment360 {{/str}}</a></p>{{/compareurl}}
-{{#aiurl}}<p><a href="{{aiurl}}">{{#str}} aiproposals, mod_cdassessment360 {{/str}}</a></p>{{/aiurl}}
-{{#teamurl}}<p><a href="{{teamurl}}">{{#str}} teamproducts, mod_cdassessment360 {{/str}}</a></p>{{/teamurl}}
-{{#peerurl}}<p><a href="{{peerurl}}">{{#str}} peerallocations, mod_cdassessment360 {{/str}}</a></p>{{/peerurl}}
-{{#version}}<p>{{version}}</p>{{/version}}
-{{^version}}<p>{{#str}} norubric, mod_cdassessment360 {{/str}}</p>{{/version}}
+<section class="cd360-intro mb-3">
+    <h2 class="h4">{{#str}} workspace, mod_cdassessment360 {{/str}}</h2>
+    <p>{{#canedit}}{{#str}} teacherpath, mod_cdassessment360 {{/str}}{{/canedit}}{{^canedit}}{{#str}} learnerpath, mod_cdassessment360 {{/str}}{{/canedit}}</p>
+    {{#assignmenturl}}<p><a class="btn btn-primary" href="{{assignmenturl}}">{{#str}} linkedassignment, mod_cdassessment360 {{/str}} · {{assignmentname}}</a></p>{{/assignmenturl}}
+    {{#version}}<p class="mb-0 font-weight-bold">{{version}}</p>{{/version}}
+    {{^version}}<p class="mb-0">{{#str}} norubric, mod_cdassessment360 {{/str}}</p>{{/version}}
+</section>
+<div class="cd360-tools mb-3">
+{{#compareurl}}<a class="btn btn-outline-secondary" href="{{compareurl}}">{{#str}} comparetitle, mod_cdassessment360 {{/str}}</a>{{/compareurl}}
+{{#aiurl}}<a class="btn btn-outline-secondary" href="{{aiurl}}">{{#str}} aiproposals, mod_cdassessment360 {{/str}}</a>{{/aiurl}}
+{{#teamurl}}<a class="btn btn-outline-secondary" href="{{teamurl}}">{{#str}} teamproducts, mod_cdassessment360 {{/str}}</a>{{/teamurl}}
+{{#peerurl}}<a class="btn btn-outline-secondary" href="{{peerurl}}">{{#str}} peerallocations, mod_cdassessment360 {{/str}}</a>{{/peerurl}}
+</div>
 {{#canedit}}
 {{#version}}
 <p>{{#str}} roundnotice, mod_cdassessment360 {{/str}}</p>
@@ -33,8 +40,31 @@
     <button class="btn btn-secondary" type="submit">{{#str}} newround, mod_cdassessment360 {{/str}}</button>
 </form>
 {{/version}}
-<details class="mb-4" {{#error}}open{{/error}}>
+<details class="cd360-editor mb-4" {{#openeditor}}open{{/openeditor}}>
     <summary>{{#str}} editrubric, mod_cdassessment360 {{/str}}</summary>
+    {{#designkey}}
+    <form method="post" action="{{url}}" class="cd360-design">
+        <input type="hidden" name="sesskey" value="{{sesskey}}">
+        <input type="hidden" name="action" value="design">
+        <input type="hidden" name="designkey" value="{{designkey}}">
+        <input type="hidden" name="rubricid" value="{{rubricid}}">
+        <label class="d-block" for="cd360-brief">{{#str}} designbrief, mod_cdassessment360 {{/str}}</label>
+        <textarea id="cd360-brief" class="form-control mb-2" name="brief" rows="3" maxlength="1600" required></textarea>
+        <label>{{#str}} criterioncount, mod_cdassessment360 {{/str}}
+            <input type="number" name="count" value="3" min="1" max="6" required>
+        </label>
+        <label class="d-block"><input type="checkbox" name="fictional" value="1" required> {{#str}} confirmbrief, mod_cdassessment360 {{/str}}</label>
+        <button class="btn btn-secondary" type="submit">{{#str}} generatedraft, mod_cdassessment360 {{/str}}</button>
+    </form>
+    {{/designkey}}
+    {{#draftready}}
+    <form method="post" action="{{url}}" class="alert alert-info">
+        <p>{{#str}} reviewdraft, mod_cdassessment360 {{/str}}</p>
+        <input type="hidden" name="sesskey" value="{{sesskey}}">
+        <input type="hidden" name="action" value="discarddraft">
+        <button class="btn btn-outline-secondary" type="submit">{{#str}} discarddraft, mod_cdassessment360 {{/str}}</button>
+    </form>
+    {{/draftready}}
     <p>{{#str}} draftinstructions, mod_cdassessment360 {{/str}} {{#str}} edithistory, mod_cdassessment360 {{/str}}</p>
     <form method="post" action="{{url}}">
         <input type="hidden" name="sesskey" value="{{sesskey}}">

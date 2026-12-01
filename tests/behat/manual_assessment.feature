@@ -182,3 +182,15 @@ Feature: Close a teacher assessment against a versioned rubric
     And I follow "Team products"
     Then I should see "There are no team products to display."
     And the team evidence request returns "404"
+
+  Scenario: A teacher links the assessment to the assignment that collects the work
+    Given the following "activities" exist:
+      | activity | course | name        |
+      | assign   | assess | Field notes |
+    And I am on the "Oral presentation" "cdassessment360 activity editing" page logged in as "instructor"
+    When I set the field "Linked assignment" to "Field notes"
+    And I press "Save and display"
+    Then I should see "Assessment workspace"
+    When I am on the "Oral presentation" "cdassessment360 activity" page logged in as "learner"
+    And I follow "Linked assignment · Field notes"
+    Then I should see "Field notes"

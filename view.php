@@ -40,11 +40,39 @@ $canevaluate = has_capability('mod/cdassessment360:evaluate', $context);
 $service = new manual_assessment($context);
 $canself = $service->can_self_assess();
 $error = '';
+$submittedrows = null;
 
 if (data_submitted()) {
     require_sesskey();
     $action = required_param('action', PARAM_ALPHA);
     try {
+        if ($action === 'design') {
+            require_capability('mod/cdassessment360:managerubric', $context);
+            $base = required_param('rubricid', PARAM_INT);
+            if ((int)($service->current_rubric()->id ?? 0) !== $base) {
+                throw new moodle_exception('rubricchanged', 'mod_cdassessment360');
+            }
+            if (!required_param('fictional', PARAM_BOOL)) {
+                throw new moodle_exception('confirmbrief', 'mod_cdassessment360');
+            }
+            $key = required_param('designkey', PARAM_ALPHANUM);
+            if (empty($SESSION->cd360designkey[$id]) || !hash_equals($SESSION->cd360designkey[$id], $key)) {
+                throw new moodle_exception('draftchanged', 'mod_cdassessment360');
+            }
+            unset($SESSION->cd360designkey[$id]);
+            $draft = \mod_cdassessment360\rubric_designer::draft(
+                $context,
+                required_param('brief', PARAM_TEXT),
+                required_param('count', PARAM_INT),
+            );
+            $SESSION->cd360draft[$id] = ['base' => $base, 'criteria' => $draft];
+            redirect($url);
+        }
+        if ($action === 'discarddraft') {
+            require_capability('mod/cdassessment360:managerubric', $context);
+            unset($SESSION->cd360draft[$id]);
+            redirect($url);
+        }
         if ($action === 'newround') {
             $service->next_round(required_param('rubricid', PARAM_INT));
             redirect($url);
@@ -60,7 +88,12 @@ if (data_submitted()) {
             foreach (range(0, manual_assessment::ROWS - 1) as $row) {
                 $levels[] = optional_param_array('levels' . $row, [], PARAM_TEXT);
             }
+            $submittedrows = [];
+            foreach ($levels as $row => $descriptions) {
+                $submittedrows[$row] = ['name' => $names[$row] ?? '', 'levels' => $descriptions];
+            }
             $service->publish(required_param('rubricid', PARAM_INT), $names, $levels);
+            unset($SESSION->cd360draft[$id]);
             redirect($url, get_string('rubricsaved', 'mod_cdassessment360'), null, \core\output\notification::NOTIFY_SUCCESS);
         }
         if ($action === 'release') {
@@ -120,6 +153,19 @@ if (!$canedit && !$canevaluate && !$canself) {
 
 $rubric = $service->current_rubric();
 $criteria = $rubric ? json_decode($rubric->definition, true, flags: JSON_THROW_ON_ERROR) : [];
+$aienabled = $activity->enableai && get_config('mod_cdassessment360', 'enableai');
+$draft = $canedit ? ($SESSION->cd360draft[$id] ?? null) : null;
+if ($draft && $draft['base'] !== (int)($rubric->id ?? 0)) {
+    unset($SESSION->cd360draft[$id]);
+    $draft = null;
+    $error = get_string('rubricchanged', 'mod_cdassessment360');
+}
+if ($canedit && $aienabled) {
+    $SESSION->cd360designkey[$id] ??= bin2hex(random_bytes(16));
+}
+$editorcriteria = $submittedrows ?? $draft['criteria'] ?? $criteria;
+$assignment = $activity->assignmentcmid
+    ? (\mod_cdassessment360\assignment_link::available($course->id)[$activity->assignmentcmid] ?? null) : null;
 $rows = [];
 if ($canedit) {
     foreach (range(0, manual_assessment::ROWS - 1) as $row) {
@@ -128,13 +174,13 @@ if ($canedit) {
             $descriptions[] = [
                 'field' => 'levels' . $row . '[' . $level . ']',
                 'label' => get_string('level', 'mod_cdassessment360', $level + 1),
-                'value' => $criteria[$row]['levels'][$level] ?? '',
+                'value' => $editorcriteria[$row]['levels'][$level] ?? '',
             ];
         }
         $rows[] = [
             'index' => $row,
             'label' => get_string('criterion', 'mod_cdassessment360', $row + 1),
-            'name' => $criteria[$row]['name'] ?? '',
+            'name' => $editorcriteria[$row]['name'] ?? '',
             'descriptions' => $descriptions,
         ];
     }
@@ -226,6 +272,11 @@ echo $OUTPUT->render_from_template('mod_cdassessment360/manual', [
     'rubricid' => $rubric->id ?? 0,
     'version' => $rubric ? manual_assessment::round_label($rubric->revision, $rubric->roundno) : '',
     'canedit' => $canedit,
+    'assignmenturl' => $assignment ? $assignment->url->out(false) : '',
+    'assignmentname' => $assignment ? format_string($assignment->name, true, ['context' => $assignment->context]) : '',
+    'designkey' => $canedit && $aienabled ? $SESSION->cd360designkey[$id] : '',
+    'draftready' => (bool)$draft,
+    'openeditor' => (bool)$draft || (bool)$error,
     'aiurl' => $canevaluate && $activity->enableai && get_config('mod_cdassessment360', 'enableai')
         ? (new moodle_url('/mod/cdassessment360/ai.php', ['id' => $cm->id]))->out(false) : '',
     'compareurl' => ($canevaluate ? $subject : $canself) ? (new moodle_url('/mod/cdassessment360/compare.php', [
