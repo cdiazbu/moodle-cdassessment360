@@ -84,6 +84,22 @@ class behat_mod_cdassessment360 extends behat_base {
     }
 
     /**
+     * Check the actual theme-served activity image in the open Moodle chooser.
+     *
+     * @Then the assessment icon loads in the activity chooser
+     */
+    public function check_activity_icon(): void {
+        $script = "Array.from(document.querySelectorAll('.modal-body img')).some(img =>
+            img.src.includes('cdassessment360') && img.complete && img.naturalWidth > 0)";
+        if (!$this->getSession()->wait(5000, $script)) {
+            throw new ExpectationException('Missing or broken assessment icon.', $this->getSession());
+        }
+        if ($directory = getenv('CD360_EVIDENCE')) {
+            file_put_contents($directory . '/activity-chooser.png', $this->getSession()->getScreenshot());
+        }
+    }
+
+    /**
      * Remember the actual URL presented by Moodle.
      *
      * @Given I remember the team evidence link

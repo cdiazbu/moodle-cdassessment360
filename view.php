@@ -135,6 +135,9 @@ if (data_submitted()) {
         if ($exception->module !== 'mod_cdassessment360') {
             throw $exception;
         }
+        if ($exception->errorcode === 'rubricchanged') {
+            $submittedrows = null;
+        }
         $error = $exception->getMessage();
     }
 }
@@ -166,6 +169,14 @@ if ($canedit && $aienabled) {
 $editorcriteria = $submittedrows ?? $draft['criteria'] ?? $criteria;
 $assignment = $activity->assignmentcmid
     ? (\mod_cdassessment360\assignment_link::available($course->id)[$activity->assignmentcmid] ?? null) : null;
+$nativeurl = null;
+if (
+    $assignment && $canedit && get_config('local_rubricaia', 'version')
+    && has_capability('local/rubricaia:create', $assignment->context)
+    && has_capability('moodle/grade:managegradingforms', $assignment->context)
+) {
+    $nativeurl = new moodle_url('/local/rubricaia/index.php', ['id' => $assignment->id]);
+}
 $rows = [];
 if ($canedit) {
     foreach (range(0, manual_assessment::ROWS - 1) as $row) {
@@ -276,7 +287,9 @@ echo $OUTPUT->render_from_template('mod_cdassessment360/manual', [
     'assignmentname' => $assignment ? format_string($assignment->name, true, ['context' => $assignment->context]) : '',
     'designkey' => $canedit && $aienabled ? $SESSION->cd360designkey[$id] : '',
     'draftready' => (bool)$draft,
-    'openeditor' => (bool)$draft || (bool)$error,
+    'nativeurl' => $nativeurl ? $nativeurl->out(false) : '',
+    'designerurl' => $canedit && $aienabled ? (new moodle_url($url, ['design' => 1], 'cd360-editor'))->out(false) : '',
+    'openeditor' => (bool)$draft || (bool)$error || optional_param('design', false, PARAM_BOOL),
     'aiurl' => $canevaluate && $activity->enableai && get_config('mod_cdassessment360', 'enableai')
         ? (new moodle_url('/mod/cdassessment360/ai.php', ['id' => $cm->id]))->out(false) : '',
     'compareurl' => ($canevaluate ? $subject : $canself) ? (new moodle_url('/mod/cdassessment360/compare.php', [

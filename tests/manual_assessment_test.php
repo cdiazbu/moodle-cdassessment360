@@ -223,11 +223,15 @@ final class manual_assessment_test extends advanced_testcase {
         $service->release($student->id, $result);
         $service->issue_grade($student->id, $result);
         $this->setAdminUser();
+        $target = $this->getDataGenerator()->create_module('assign', ['course' => $course->id]);
+        $cm = get_coursemodule_from_id('cdassessment360', $context->instanceid);
+        $DB->set_field('cdassessment360', 'assignmentcmid', $target->cmid, ['id' => $cm->instance]);
         $copy = duplicate_module($course, get_fast_modinfo($course)->get_cm($context->instanceid));
         $copiedservice = new manual_assessment(context_module::instance($copy->id));
         self::assertSame($service->current_rubric()->definition, $copiedservice->current_rubric()->definition);
         self::assertEquals(2, $copiedservice->current_rubric()->roundno);
         $copyactivity = $DB->get_record('cdassessment360', ['id' => $copy->instance]);
+        self::assertEquals(0, $copyactivity->assignmentcmid);
         $item = gradebook::item($copyactivity);
         if ($item) {
             // Moodle can initialise empty grade rows for students already enrolled in this course.
@@ -544,10 +548,12 @@ final class manual_assessment_test extends advanced_testcase {
         $manual->release($student->id, $result);
         $manual->issue_grade($student->id, $result);
         $this->setAdminUser();
+        $target = $generator->create_module('assign', ['course' => $course->id]);
+        $DB->set_field('cdassessment360', 'assignmentcmid', $target->cmid, ['id' => $activity->instance]);
         $CFG->keeptempdirectoriesonbackup = true;
         $backup = new \backup_controller(
-            \backup::TYPE_1ACTIVITY,
-            $context->instanceid,
+            \backup::TYPE_1COURSE,
+            $course->id,
             \backup::FORMAT_MOODLE,
             \backup::INTERACTIVE_NO,
             \backup::MODE_GENERAL,
@@ -571,6 +577,9 @@ final class manual_assessment_test extends advanced_testcase {
         $restore->destroy();
 
         $newid = $DB->get_field('cdassessment360', 'id', ['course' => $destination->id], MUST_EXIST);
+        $link = $DB->get_field('cdassessment360', 'assignmentcmid', ['id' => $newid]);
+        self::assertNotEquals($target->cmid, $link);
+        self::assertNotFalse(get_coursemodule_from_id('assign', $link, $destination->id));
         $saved = $DB->get_record('cdassessment360_result', ['assessmentid' => $newid], '*', MUST_EXIST);
         self::assertEquals($teacher->id, $saved->gradeissuer);
         self::assertGreaterThan(0, (int)$saved->gradeissued);

@@ -183,6 +183,14 @@ jobs:
           ]);
           PHP
           mv moodle/mod/cdassessment360 "$staging/moderation"
+          # Upgrade the exact candidate already distributed to testers before installing the new ZIP.
+          candidate=87b09b3fe38ac576eba47078bc8193d21a3d3845
+          git -C plugin fetch --depth=1 origin "$candidate"
+          mkdir moodle/mod/cdassessment360
+          git -C plugin archive "$candidate" -- ':(top,glob)*.php' backup classes db lang templates |
+            tar -x -C moodle/mod/cdassessment360
+          php moodle/admin/cli/upgrade.php --non-interactive
+          mv moodle/mod/cdassessment360 "$staging/candidate"
           mv "$staging/current" moodle/mod/cdassessment360
           php moodle/admin/cli/upgrade.php --non-interactive
           php <<'PHP'

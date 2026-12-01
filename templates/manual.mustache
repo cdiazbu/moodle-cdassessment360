@@ -20,7 +20,8 @@
 <section class="cd360-intro mb-3">
     <h2 class="h4">{{#str}} workspace, mod_cdassessment360 {{/str}}</h2>
     <p>{{#canedit}}{{#str}} teacherpath, mod_cdassessment360 {{/str}}{{/canedit}}{{^canedit}}{{#str}} learnerpath, mod_cdassessment360 {{/str}}{{/canedit}}</p>
-    {{#assignmenturl}}<p><a class="btn btn-primary" href="{{assignmenturl}}">{{#str}} linkedassignment, mod_cdassessment360 {{/str}} · {{assignmentname}}</a></p>{{/assignmenturl}}
+    {{#designerurl}}<a class="btn btn-primary mb-2" href="{{designerurl}}">{{#str}} designlink, mod_cdassessment360 {{/str}}</a>{{/designerurl}}
+    {{#assignmenturl}}<p><a class="btn btn-outline-secondary" href="{{assignmenturl}}">{{#str}} linkedassignment, mod_cdassessment360 {{/str}} · {{assignmentname}}</a></p>{{/assignmenturl}}
     {{#version}}<p class="mb-0 font-weight-bold">{{version}}</p>{{/version}}
     {{^version}}<p class="mb-0">{{#str}} norubric, mod_cdassessment360 {{/str}}</p>{{/version}}
 </section>
@@ -31,16 +32,7 @@
 {{#peerurl}}<a class="btn btn-outline-secondary" href="{{peerurl}}">{{#str}} peerallocations, mod_cdassessment360 {{/str}}</a>{{/peerurl}}
 </div>
 {{#canedit}}
-{{#version}}
-<p>{{#str}} roundnotice, mod_cdassessment360 {{/str}}</p>
-<form method="post" action="{{url}}" class="mb-3">
-    <input type="hidden" name="sesskey" value="{{sesskey}}">
-    <input type="hidden" name="action" value="newround">
-    <input type="hidden" name="rubricid" value="{{rubricid}}">
-    <button class="btn btn-secondary" type="submit">{{#str}} newround, mod_cdassessment360 {{/str}}</button>
-</form>
-{{/version}}
-<details class="cd360-editor mb-4" {{#openeditor}}open{{/openeditor}}>
+<details id="cd360-editor" class="cd360-editor mb-4" {{#openeditor}}open{{/openeditor}}>
     <summary>{{#str}} editrubric, mod_cdassessment360 {{/str}}</summary>
     {{#designkey}}
     <form method="post" action="{{url}}" class="cd360-design">
@@ -65,6 +57,9 @@
         <button class="btn btn-outline-secondary" type="submit">{{#str}} discarddraft, mod_cdassessment360 {{/str}}</button>
     </form>
     {{/draftready}}
+    {{#nativeurl}}
+    <p><a href="{{nativeurl}}">{{#str}} nativedesigner, mod_cdassessment360 {{/str}}</a></p>
+    {{/nativeurl}}
     <p>{{#str}} draftinstructions, mod_cdassessment360 {{/str}} {{#str}} edithistory, mod_cdassessment360 {{/str}}</p>
     <form method="post" action="{{url}}">
         <input type="hidden" name="sesskey" value="{{sesskey}}">
@@ -86,6 +81,15 @@
         <button class="btn btn-primary" type="submit">{{#str}} publishrubric, mod_cdassessment360 {{/str}}</button>
     </form>
 </details>
+{{#version}}
+<p>{{#str}} roundnotice, mod_cdassessment360 {{/str}}</p>
+<form method="post" action="{{url}}" class="mb-3">
+    <input type="hidden" name="sesskey" value="{{sesskey}}">
+    <input type="hidden" name="action" value="newround">
+    <input type="hidden" name="rubricid" value="{{rubricid}}">
+    <button class="btn btn-secondary" type="submit">{{#str}} newround, mod_cdassessment360 {{/str}}</button>
+</form>
+{{/version}}
 {{/canedit}}
 {{#canevaluate}}
 <h2>{{#str}} evaluate, mod_cdassessment360 {{/str}}</h2>

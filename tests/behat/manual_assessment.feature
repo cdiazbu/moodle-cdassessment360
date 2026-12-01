@@ -194,3 +194,10 @@ Feature: Close a teacher assessment against a versioned rubric
     When I am on the "Oral presentation" "cdassessment360 activity" page logged in as "learner"
     And I follow "Linked assignment · Field notes"
     Then I should see "Field notes"
+
+  Scenario: The activity chooser loads the assessment icon
+    Given I log in as "instructor"
+    And I am on "Assessment course" course homepage with editing mode on
+    When I click on "Add an activity or resource" "button" in the "New section" "section"
+    Then I should see "CD Assessment 360 AI" in the ".modal-body" "css_element"
+    And the assessment icon loads in the activity chooser
