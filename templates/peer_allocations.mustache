@@ -46,6 +46,11 @@
             <option value="1">{{#str}} peercontribution, mod_cdassessment360 {{/str}}</option>
         </select>
     </div>
+    <div class="mb-3">
+        <label for="peer-excerpt">{{#str}} peerexcerpt, mod_cdassessment360 {{/str}}</label>
+        <textarea id="peer-excerpt" class="form-control" rows="4" name="excerpt" maxlength="8000" aria-describedby="peer-excerpt-help"></textarea>
+        <small id="peer-excerpt-help">{{#str}} excerpthelp, mod_cdassessment360 {{/str}}</small>
+    </div>
     <button class="btn btn-primary" type="submit">{{#str}} assignpeer, mod_cdassessment360 {{/str}}</button>
 </form>
 {{/canassign}}
@@ -79,13 +84,18 @@
     {{^hasrecipients}}<p>{{#str}} nopeerallocations, mod_cdassessment360 {{/str}}</p>{{/hasrecipients}}
 {{/teacher}}
 {{#showreview}}
-<section aria-label="{{#str}} peerreviewdetail, mod_cdassessment360 {{/str}}" class="mb-4">
+<section id="cd360-review" aria-label="{{#str}} peerreviewdetail, mod_cdassessment360 {{/str}}" class="mb-4">
     <h3>{{#str}} peerreviewdetail, mod_cdassessment360 {{/str}}</h3>
     <p>{{reviewfocus}}</p>
+    {{#hasexcerpt}}
+    <h4>{{#str}} peerexcerpt, mod_cdassessment360 {{/str}}</h4>
+    <div class="cd360-excerpt border rounded p-3 mb-3">{{excerpt}}</div>
+    {{/hasexcerpt}}
     {{#showform}}
     <form method="post" action="{{url}}">
         <input type="hidden" name="sesskey" value="{{sesskey}}">
         <input type="hidden" name="action" value="submit">
+        <input type="hidden" name="excerptkey" value="{{excerptkey}}">
         <input type="hidden" name="review" value="{{reviewid}}">
         <input type="hidden" name="revision" value="{{revision}}">
         {{#formcriteria}}

@@ -6,7 +6,7 @@ import zipfile
 archive, repo = sys.argv[1:]
 tracked = subprocess.check_output(["git", "-C", repo, "ls-files"], text=True).splitlines()
 runtime = {"backup", "classes", "db", "pix", "lang", "templates", "tests"}
-extra = {"styles.css", "README.md", "LICENSE", "docs/THIRD_PARTY.md"}
+extra = {"styles.css", "README.md", "LICENSE", "docs/THIRD_PARTY.md", "docs/PILOTO.md"}
 expected = {p for p in tracked if ("/" not in p and p.endswith(".php"))
             or p.split("/")[0] in runtime or p in extra}
 with zipfile.ZipFile(archive) as package:
