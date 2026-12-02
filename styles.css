@@ -27,3 +27,8 @@
     padding: 1rem;
     background: var(--light, #f3f6f9);
 }
+
+.cd360-excerpt {
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+}

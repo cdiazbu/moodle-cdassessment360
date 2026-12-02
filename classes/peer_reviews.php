@@ -103,14 +103,18 @@ final class peer_reviews {
      * @param int $peerid Assignment ID
      * @param int $revision Latest revision shown in the form
      * @param array $selections One level per criterion
+     * @param string|null $excerptkey Hash of the excerpt shown in the reviewer form
      * @return int Event ID
      */
-    public function submit(int $peerid, int $revision, array $selections): int {
+    public function submit(int $peerid, int $revision, array $selections, ?string $excerptkey = null): int {
         if (!$this->manual->can_self_assess()) {
             throw new moodle_exception('invalidsubject', 'mod_cdassessment360');
         }
-        return $this->write(function () use ($peerid, $revision, $selections): int {
-            $this->require_allocation($peerid, false);
+        return $this->write(function () use ($peerid, $revision, $selections, $excerptkey): int {
+            $allocation = $this->require_allocation($peerid, false);
+            if ($excerptkey !== null && !hash_equals(hash('sha256', (string)$allocation->excerpt), $excerptkey)) {
+                throw new moodle_exception('peerreviewchanged', 'mod_cdassessment360');
+            }
             $criteria = json_decode($this->manual->current_rubric()->definition, true, flags: JSON_THROW_ON_ERROR);
             manual_assessment::validate_selections($criteria, $selections, false);
             $latest = $this->latest($peerid);
@@ -236,12 +240,14 @@ final class peer_reviews {
      *
      * @param int $peerid Assignment ID
      * @param bool $teacher Require teacher scope
+     * @return stdClass Authorised allocation
      */
-    private function require_allocation(int $peerid, bool $teacher): void {
+    private function require_allocation(int $peerid, bool $teacher): stdClass {
         $records = $teacher ? $this->allocations->teaching_allocations() : $this->allocations->reviewer_allocations();
         if (!isset($records[$peerid])) {
             throw new moodle_exception('invalidpeerreview', 'mod_cdassessment360');
         }
+        return $records[$peerid];
     }
 
     /**

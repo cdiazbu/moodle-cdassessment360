@@ -274,9 +274,59 @@ foreach ($results as $result) {
 
 $teamurl = new moodle_url('/mod/cdassessment360/team.php', ['id' => $cm->id]);
 $peerurl = new moodle_url('/mod/cdassessment360/peer.php', ['id' => $cm->id]);
+$actions = [];
+$addaction = static function (string $key, moodle_url $target, ?int $count = null) use (&$actions): void {
+    $actions[] = ['label' => get_string($key, 'mod_cdassessment360', $count), 'href' => $target->out(false)];
+};
+if (!$rubric && $canedit) {
+    $addaction('preparerubric', new moodle_url($url, ['design' => 1], 'cd360-editor'));
+}
+if (
+    !$canedit && !$canevaluate && $canself && $assignment
+    && \mod_cdassessment360\assignment_link::submission_pending($assignment)
+) {
+    $addaction('deliverwork', $assignment->url);
+}
+if ($selfevaluation) {
+    $addaction('doself', new moodle_url($url, null, 'cd360-self'));
+}
+if ($rubric && ($canevaluate || $canself)) {
+    $allocations = new \mod_cdassessment360\peer_allocations($context);
+    $next = $allocations->next_review($canevaluate);
+    if ($next) {
+        $addaction($canevaluate ? 'moderatenext' : 'reviewnext', new moodle_url($peerurl, ['review' => $next], 'cd360-review'));
+    } else if ($canevaluate && count($students) >= 2 && !$allocations->teaching_allocations()) {
+        $addaction('allocatefirst', $peerurl);
+    }
+}
+if ($rubric && $canevaluate && $students) {
+    $scoped = array_flip(array_column($students, 'id'));
+    $records = $DB->get_records('cdassessment360_result', [
+        'rubricid' => $rubric->id, 'perspective' => manual_assessment::TEACHER,
+    ], 'subjectid', 'subjectid, id, state, gradeissued');
+    $records = array_intersect_key($records, $scoped);
+    $closed = array_filter($records, static fn($r) => (int)$r->state === manual_assessment::SUBMITTED);
+    $pending = array_filter($records, static fn($r) => (int)$r->state === manual_assessment::PUBLISHED && !$r->gradeissued);
+    if ($closed) {
+        $first = reset($closed);
+        $target = new moodle_url($url, ['subject' => $first->subjectid], 'result-' . $first->id);
+        $addaction('publishpending', $target, count($closed));
+    }
+    if ($pending && has_capability('moodle/grade:edit', $context)) {
+        $first = reset($pending);
+        $target = new moodle_url($url, ['subject' => $first->subjectid], 'result-' . $first->id);
+        $addaction('gradespending', $target, count($pending));
+    }
+    if (count($scoped) > count($records)) {
+        $addaction('openevaluations', new moodle_url($url, null, 'cd360-evaluate'));
+    }
+}
 echo $OUTPUT->header();
 echo $OUTPUT->render_from_template('mod_cdassessment360/manual', [
     'cmid' => $cm->id,
+    'actions' => $actions,
+    'hasactions' => (bool)$actions,
+    'gradecolumn' => format_string(gradebook::item($activity)->itemname ?? $activity->name),
     'url' => $url->out(false),
     'sesskey' => sesskey(),
     'subject' => $subject,
