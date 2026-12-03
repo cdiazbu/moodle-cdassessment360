@@ -112,6 +112,38 @@ class behat_mod_cdassessment360 extends behat_base {
     }
 
     /**
+     * Check that the two workspace panels stack on a phone and stay within the activity.
+     *
+     * @Then the workspace fits a phone screen
+     */
+    public function check_mobile_workspace(): void {
+        $session = $this->getSession();
+        $width = $session->evaluateScript('window.outerWidth');
+        $height = $session->evaluateScript('window.outerHeight');
+        try {
+            $session->resizeWindow(390, 844);
+            $test = "(() => {
+                const workspace = document.querySelector('.cd360-intro');
+                const hero = workspace.querySelector('.cd360-hero').getBoundingClientRect();
+                const plan = workspace.querySelector('.cd360-plan').getBoundingClientRect();
+                return innerWidth < 500 && getComputedStyle(workspace).display === 'grid'
+                    && plan.top >= hero.bottom - 1 && workspace.scrollWidth <= workspace.clientWidth + 1
+                    && plan.right <= innerWidth + 1;
+            })()";
+            if (!$session->wait(5000, $test)) {
+                throw new ExpectationException('Workspace panels do not fit the mobile viewport.', $session);
+            }
+            $session->executeScript("document.querySelector('.cd360-intro').scrollIntoView({block: 'center'})");
+            $directory = getenv('CD360_EVIDENCE');
+            if ($directory) {
+                file_put_contents($directory . '/workspace-mobile.png', $session->getScreenshot());
+            }
+        } finally {
+            $session->resizeWindow($width, $height);
+        }
+    }
+
+    /**
      * Remember the actual URL presented by Moodle.
      *
      * @Given I remember the team evidence link
