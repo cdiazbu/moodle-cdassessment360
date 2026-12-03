@@ -19,3 +19,5 @@ Los once issues contienen objetivo, dependencias y criterio de aceptación. Cort
 A05 se desarrolla tras la aprobación de [ADR-0001](docs/adr/0001-component-and-migration.md).
 
 Incremento tras A11: vínculo opcional con Tarea, diseñador de rúbricas e icono. Criterios: respetar visibilidad, conservar evaluación independiente y revisar el borrador antes de publicarlo.
+
+Piloto previo a publicación: evidencia por asignación, acciones por rol y columna de destino. Criterios de observación y umbral del ensayo en [PILOTO](docs/PILOTO.md).

@@ -1,29 +1,198 @@
-#page-mod-cdassessment360-view .cd360-intro {
-    padding: 1.25rem 1.5rem;
-    border-inline-start: .35rem solid var(--primary, #245688);
-    border-radius: .5rem;
-    background: var(--light, #f3f6f9);
+.cd360-ui {
+    --cd360-ink: #172f42;
+    --cd360-teal: #096459;
+    --cd360-line: #c9dcd7;
+    --cd360-paper: #fff;
+    color: var(--cd360-ink);
+    background-color: var(--cd360-paper);
+    border-radius: 1rem;
+    overflow-wrap: anywhere;
 }
 
-#page-mod-cdassessment360-view .cd360-tools {
+.cd360-intro {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 19rem), 1fr));
+    overflow: hidden;
+    margin-bottom: 1rem;
+    border: 1px solid var(--cd360-line);
+    border-radius: 1.25rem;
+    box-shadow: 0 .45rem 1.25rem rgba(23, 47, 66, .08);
+}
+
+.cd360-hero,
+.cd360-plan {
+    padding: clamp(1.25rem, 3vw, 2.25rem);
+}
+
+.cd360-hero {
+    background-color: #123e4b;
+    background-image: repeating-radial-gradient(circle at 112% 124%, transparent 0 2.75rem, rgba(166, 235, 205, .12) 2.8rem 2.88rem);
+    color: #fff;
+}
+
+.cd360-hero h2 {
+    color: inherit;
+    font-size: clamp(1.65rem, 3vw, 2.45rem);
+    line-height: 1.13;
+    letter-spacing: -.025em;
+    margin-bottom: .85rem;
+}
+
+.cd360-hero p {
+    max-width: 46ch;
+    color: #e4f4ef;
+}
+
+.cd360-hero-links,
+.cd360-tools {
     display: flex;
     flex-wrap: wrap;
-    gap: .5rem;
+    gap: .55rem;
 }
 
-#page-mod-cdassessment360-view .cd360-editor {
-    border: 1px solid var(--gray-400, #ced4da);
-    border-radius: .5rem;
-    padding: 1rem;
+.cd360-hero-links a {
+    padding: .5rem .85rem;
+    background: #e1f6e8;
+    color: #124c41;
+    border-radius: .55rem;
+    font-weight: 650;
+    text-decoration: none;
 }
 
-#page-mod-cdassessment360-view .cd360-editor summary {
-    font-size: 1.15rem;
+.cd360-plan {
+    background: #f0f7f3;
+}
+
+.cd360-state {
+    width: fit-content;
+    margin: 0 0 .65rem;
+    color: #23564b;
+    background: #dceee4;
+    padding: .25rem .65rem;
+    border-radius: 1rem;
+    font-weight: 600;
+    font-size: .9rem;
+}
+
+.cd360-plan h3 {
+    color: var(--cd360-ink);
+    font-size: 1.25rem;
+}
+
+.cd360-plan ul {
+    list-style: none;
+    padding: 0;
+    margin: 0;
+}
+
+.cd360-plan li + li {
+    margin-top: .35rem;
+}
+
+.cd360-plan a {
+    display: block;
+    padding: .55rem .85rem;
+    border-inline-start: .22rem solid #36876c;
+    background: #fff;
+    border-radius: .3rem;
+    color: var(--cd360-teal);
     font-weight: 600;
 }
 
-#page-mod-cdassessment360-view .cd360-design {
-    margin: 1rem 0;
-    padding: 1rem;
-    background: var(--light, #f3f6f9);
+.cd360-tools .btn {
+    color: var(--cd360-teal);
+    border-color: var(--cd360-line);
+    background: #f6faf8;
+    border-radius: 1.25rem;
+    padding: .5rem 1rem;
+}
+
+.cd360-ui .btn-primary,
+.cd360-ui .cd360-result .btn {
+    color: #fff;
+    background: var(--cd360-teal);
+    border-color: var(--cd360-teal);
+}
+
+.cd360-ui .btn-primary:hover,
+.cd360-ui .cd360-result .btn:hover {
+    background: #06483f;
+}
+
+.cd360-ui a:hover {
+    text-decoration: underline;
+}
+
+.cd360-ui :focus-visible {
+    outline: 3px solid #aa5a04;
+    outline-offset: 3px;
+}
+
+.cd360-panel,
+.cd360-editor,
+.cd360-table {
+    padding: clamp(1rem, 2.5vw, 1.6rem);
+    margin-block: 1rem;
+    background: var(--cd360-paper);
+    border: 1px solid var(--cd360-line);
+    border-radius: .95rem;
+    box-shadow: 0 .2rem .8rem rgba(23, 47, 66, .06);
+}
+
+.cd360-panel h2,
+.cd360-panel h3,
+.cd360-panel h4,
+.cd360-plan h3 {
+    color: var(--cd360-ink);
+    line-height: 1.25;
+}
+
+.cd360-ui .cd360-editor summary {
+    color: var(--cd360-teal);
+    font-size: 1.2rem;
+    font-weight: 650;
+    cursor: pointer;
+}
+
+.cd360-design,
+.cd360-excerpt,
+.cd360-grade {
+    margin-block: 1rem;
+    padding: 1rem 1.2rem;
+    border-inline-start: .25rem solid #439179;
+    border-radius: .55rem;
+    background: #ecf6f0;
+    color: var(--cd360-ink);
+}
+
+.cd360-excerpt {
+    background: #fff7e6;
+    border-color: #ad7528;
+    white-space: pre-wrap;
+    line-height: 1.65;
+}
+
+.cd360-grade {
+    display: grid;
+    gap: .3rem;
+}
+
+.cd360-ui select,
+.cd360-ui textarea,
+.cd360-ui input {
+    max-width: 100%;
+}
+
+.cd360-table table {
+    margin-bottom: 0;
+}
+
+.cd360-table thead th {
+    background: #153f4b;
+    color: #fff;
+}
+
+.cd360-table tbody th {
+    color: #19493e;
+    background: #edf5f0;
 }

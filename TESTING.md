@@ -141,3 +141,10 @@ Una ejecución paralela recibió un HTTP 503 al descargar dos paquetes del siste
 ## Diseñador y Tarea vinculada
 
 La suite incluye generación mediante Moodle con transporte simulado, edición y publicación independiente, respuesta inválida, IA desactivada, visibilidad y pertenencia de las tareas al curso. El ZIP incorpora el monologo de Moodle y los estilos de la actividad.
+
+La candidata del piloto verifica el extracto por asignación, su restauración con usuarios, los cambios antes y después del envío, los enlaces por rol y la columna del libro. El trabajo manual del workflow permite repetir tres generaciones reales con Qwen2.5 en el runner; la prueba con tres docentes se registra aparte en [PILOTO](docs/PILOTO.md).
+
+En la [prueba de la candidata 5e395ee](https://github.com/cdiazbu/moodle-cdassessment360/actions/runs/46741742022/job/142980473439), MariaDB completó 27 pruebas y 224 aserciones, instalación limpia y actualización desde 2026120102 con nota 50/100. El primer arranque del ensayo de inferencia devolvió una conexión reiniciada mientras el contenedor inicializaba el servidor. El ensayo espera ahora la respuesta del servicio antes de descargar el modelo.
+
+El [primer ensayo completo con Qwen2.5](https://github.com/cdiazbu/moodle-cdassessment360/actions/runs/46745614653/job/142994381225) produjo tres borradores con tres criterios y niveles. El del puente mezcló inglés y chino. La nueva prueba usa tres consignas en español y generación determinista. Se pide evidencia observable en el idioma de Moodle y se prueba el rechazo de descriptores escritos enteramente en caracteres chinos o japoneses en una rúbrica española o inglesa con consigna monolingüe. La revisión docente sigue siendo necesaria para detectar vocabulario vago y otros cambios de idioma.
+El rediseño reutiliza los escenarios de navegación por teclado, lector de pantalla y capturas del espacio docente, el extracto y la nota. La promoción a main también ejecuta la matriz Moodle 4.5 en ambos motores.

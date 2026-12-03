@@ -49,6 +49,25 @@ final class assignment_link {
     }
 
     /**
+     * Check whether this student can still send a linked assignment.
+     *
+     * @param \cm_info $cm Visible assignment
+     * @return bool
+     */
+    public static function submission_pending(\cm_info $cm): bool {
+        global $CFG, $USER;
+        require_once($CFG->dirroot . '/mod/assign/locallib.php');
+        $assign = new \assign($cm->context, $cm, $cm->get_course());
+        if (!$assign->is_any_submission_plugin_enabled() || !$assign->can_edit_submission($USER->id)) {
+            return false;
+        }
+        $submission = $assign->get_instance()->teamsubmission
+            ? $assign->get_group_submission($USER->id, 0, false)
+            : $assign->get_user_submission($USER->id, false);
+        return !$submission || $submission->status !== ASSIGN_SUBMISSION_STATUS_SUBMITTED;
+    }
+
+    /**
      * Validate an explicitly selected target.
      *
      * @param \stdClass $data Activity settings

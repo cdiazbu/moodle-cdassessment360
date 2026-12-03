@@ -10,6 +10,7 @@
     Example context (json):
     {"url": "/mod/cdassessment360/ai.php?id=1", "runs": [], "evidence": []}
 }}
+<div class="cd360-ui">
 <p><a href="{{back}}">{{#str}} backtoassessment, mod_cdassessment360 {{/str}}</a></p>
 {{#error}}<p class="alert alert-danger" role="alert">{{error}}</p>{{/error}}
 <p>{{#str}} aiscope, mod_cdassessment360 {{/str}}</p>
@@ -30,13 +31,13 @@
 {{/rubricid}}
 {{^rubricid}}<p>{{#str}} norubric, mod_cdassessment360 {{/str}}</p>{{/rubricid}}
 {{#runs}}
-<section>
+<section class="cd360-panel">
     <h3>{{version}} · {{when}}</h3>
     <p>{{status}}</p>
     {{#hasitems}}
     <details class="mb-3 ai-comparison">
         <summary>{{#str}} compareaicase, mod_cdassessment360 {{/str}}</summary>
-        <div class="table-responsive">
+        <div class="cd360-table table-responsive">
             <table class="table generaltable">
                 <caption>{{#str}} compareaicase, mod_cdassessment360 {{/str}} · {{version}} · {{when}}</caption>
                 <thead><tr>
@@ -83,3 +84,4 @@
     {{/items}}
 </section>
 {{/runs}}
+</div>

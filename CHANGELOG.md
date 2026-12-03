@@ -27,3 +27,6 @@ A09 añade comparación por criterio y versión, medias de pares moderadas y fee
 - A11 incorpora un paquete de ensayo, instalación limpia y actualización en coexistencia con Rubric AI, validación de esquemas y prueba de teclado y lector de pantalla en el comparador.
 
 - 0.4.0-dev incorpora icono de actividad, vínculo opcional a una Tarea y diseñador de rúbricas con IA y revisión docente.
+
+Candidata 2026120103 para Moodle 4.5. Extractos de evidencia individuales, próximos pasos por rol, moderación y notas pendientes por ronda.
+Candidata del piloto 2026120200. Portada adaptable por rol, evidencia destacada en la coevaluación y vista previa de la nota con su columna.
