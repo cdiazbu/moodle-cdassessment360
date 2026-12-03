@@ -4,7 +4,7 @@ on:
   push:
     branches: ['feat/**', 'fix/**']
   pull_request:
-    branches: [develop]
+    branches: [develop, main]
 
 permissions:
   contents: read
@@ -189,7 +189,7 @@ jobs:
           PHP
           mv moodle/mod/cdassessment360 "$staging/moderation"
           # Upgrade the exact candidate already distributed to testers before installing the new ZIP.
-          candidate=0a620c2121861b506105546a9cd142aa1098ed98
+          candidate=ab4f05850fadaca4232bb7fe9d5d27bc6ecefade
           git -C plugin fetch --depth=1 origin "$candidate"
           mkdir moodle/mod/cdassessment360
           git -C plugin archive "$candidate" -- ':(top,glob)*.php' backup classes db lang templates |

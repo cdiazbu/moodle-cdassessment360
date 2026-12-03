@@ -10,10 +10,11 @@
     Example context (json):
     {"back": "/mod/cdassessment360/view.php?id=1", "results": []}
 }}
+<div class="cd360-ui">
 <p><a href="{{back}}">{{#str}} backtoassessment, mod_cdassessment360 {{/str}}</a></p>
 {{^results}}<p>{{#str}} teamempty, mod_cdassessment360 {{/str}}</p>{{/results}}
 {{#results}}
-<section>
+<section class="cd360-panel">
     <h3>{{group}} · {{version}}</h3>
     {{#published}}<p>{{#str}} teampublished, mod_cdassessment360 {{/str}}</p>{{/published}}
     <dl>{{#items}}<dt>{{name}}</dt><dd>{{descriptor}}</dd>{{/items}}</dl>
@@ -27,3 +28,4 @@
     {{/publishid}}
 </section>
 {{/results}}
+</div>

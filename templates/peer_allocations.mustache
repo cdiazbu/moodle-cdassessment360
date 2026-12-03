@@ -14,6 +14,7 @@
         "teacher": false
     }
 }}
+<div class="cd360-ui">
 <h2>{{#str}} peerallocations, mod_cdassessment360 {{/str}}</h2>
 <p><a href="{{back}}">{{#str}} backtoassessment, mod_cdassessment360 {{/str}}</a></p>
 {{#error}}<div class="alert alert-danger" role="alert">{{error}}</div>{{/error}}
@@ -21,7 +22,7 @@
 {{^version}}<p>{{#str}} norubric, mod_cdassessment360 {{/str}}</p>{{/version}}
 {{#teacher}}
 {{#canassign}}
-<form method="post" action="{{url}}" class="mb-4">
+<form method="post" action="{{url}}" class="cd360-panel mb-4">
     <input type="hidden" name="sesskey" value="{{sesskey}}">
     <input type="hidden" name="action" value="assign">
     <input type="hidden" name="rubricid" value="{{rubricid}}">
@@ -84,12 +85,12 @@
     {{^hasrecipients}}<p>{{#str}} nopeerallocations, mod_cdassessment360 {{/str}}</p>{{/hasrecipients}}
 {{/teacher}}
 {{#showreview}}
-<section id="cd360-review" aria-label="{{#str}} peerreviewdetail, mod_cdassessment360 {{/str}}" class="mb-4">
+<section id="cd360-review" aria-label="{{#str}} peerreviewdetail, mod_cdassessment360 {{/str}}" class="cd360-panel mb-4">
     <h3>{{#str}} peerreviewdetail, mod_cdassessment360 {{/str}}</h3>
     <p>{{reviewfocus}}</p>
     {{#hasexcerpt}}
     <h4>{{#str}} peerexcerpt, mod_cdassessment360 {{/str}}</h4>
-    <div class="cd360-excerpt border rounded p-3 mb-3">{{excerpt}}</div>
+    <div class="cd360-excerpt">{{excerpt}}</div>
     {{/hasexcerpt}}
     {{#showform}}
     <form method="post" action="{{url}}">
@@ -136,7 +137,7 @@
 </section>
 {{/showreview}}
 {{#hasreceived}}
-<section class="peer-received">
+<section class="peer-received cd360-panel">
     <h3>{{#str}} peerreceived, mod_cdassessment360 {{/str}}</h3>
     {{#received}}
     <h4>{{label}} · {{focus}}</h4>
@@ -146,3 +147,4 @@
     {{/received}}
 </section>
 {{/hasreceived}}
+</div>
