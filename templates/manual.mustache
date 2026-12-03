@@ -17,19 +17,25 @@
     }
 }}
 {{#error}}<div class="alert alert-danger" role="alert">{{error}}</div>{{/error}}
-<section class="cd360-intro mb-3">
-    <h2 class="h4">{{#str}} workspace, mod_cdassessment360 {{/str}}</h2>
-    <p>{{#canedit}}{{#str}} teacherpath, mod_cdassessment360 {{/str}}{{/canedit}}{{^canedit}}{{#str}} learnerpath, mod_cdassessment360 {{/str}}{{/canedit}}</p>
-    {{#hasactions}}
-    <nav aria-label="{{#str}} nextactions, mod_cdassessment360 {{/str}}">
-        <h3 class="h5">{{#str}} nextactions, mod_cdassessment360 {{/str}}</h3>
-        <ul>{{#actions}}<li><a href="{{href}}">{{label}}</a></li>{{/actions}}</ul>
-    </nav>
-    {{/hasactions}}
-    {{#designerurl}}<a class="btn btn-primary mb-2" href="{{designerurl}}">{{#str}} designlink, mod_cdassessment360 {{/str}}</a>{{/designerurl}}
-    {{#assignmenturl}}<p><a class="btn btn-outline-secondary" href="{{assignmenturl}}">{{#str}} linkedassignment, mod_cdassessment360 {{/str}} · {{assignmentname}}</a></p>{{/assignmenturl}}
-    {{#version}}<p class="mb-0 font-weight-bold">{{version}}</p>{{/version}}
-    {{^version}}<p class="mb-0">{{#str}} norubric, mod_cdassessment360 {{/str}}</p>{{/version}}
+<div class="cd360-ui">
+<section class="cd360-intro">
+    <div class="cd360-hero">
+        <h2>{{#str}} workspace, mod_cdassessment360 {{/str}}</h2>
+        <p>{{#canedit}}{{#str}} teacherpath, mod_cdassessment360 {{/str}}{{/canedit}}{{^canedit}}{{#str}} learnerpath, mod_cdassessment360 {{/str}}{{/canedit}}</p>
+        <div class="cd360-hero-links">
+            {{#designerurl}}<a href="{{designerurl}}">{{#str}} designlink, mod_cdassessment360 {{/str}}</a>{{/designerurl}}
+            {{#assignmenturl}}<a href="{{assignmenturl}}">{{#str}} linkedassignment, mod_cdassessment360 {{/str}} · {{assignmentname}}</a>{{/assignmenturl}}
+        </div>
+    </div>
+    <div class="cd360-plan">
+        <p class="cd360-state">{{#version}}{{version}}{{/version}}{{^version}}{{#str}} norubric, mod_cdassessment360 {{/str}}{{/version}}</p>
+        {{#hasactions}}
+        <nav aria-label="{{#str}} nextactions, mod_cdassessment360 {{/str}}">
+            <h3>{{#str}} nextactions, mod_cdassessment360 {{/str}}</h3>
+            <ul>{{#actions}}<li><a href="{{href}}">{{label}}</a></li>{{/actions}}</ul>
+        </nav>
+        {{/hasactions}}
+    </div>
 </section>
 <div class="cd360-tools mb-3">
 {{#compareurl}}<a class="btn btn-outline-secondary" href="{{compareurl}}">{{#str}} comparetitle, mod_cdassessment360 {{/str}}</a>{{/compareurl}}
@@ -98,6 +104,7 @@
 {{/version}}
 {{/canedit}}
 {{#canevaluate}}
+<section class="cd360-panel">
 <h2 id="cd360-evaluate">{{#str}} evaluate, mod_cdassessment360 {{/str}}</h2>
 <form method="get" action="{{url}}" class="mb-3">
     <input type="hidden" name="id" value="{{cmid}}">
@@ -127,8 +134,10 @@
     <button class="btn btn-primary" type="submit">{{#str}} closeassessment, mod_cdassessment360 {{/str}}</button>
 </form>
 {{/isevaluating}}
+</section>
 {{/canevaluate}}
 {{#isselfevaluating}}
+<section class="cd360-panel">
 <h2 id="cd360-self">{{#str}} selfassessment, mod_cdassessment360 {{/str}}</h2>
 <p>{{#str}} selfinstructions, mod_cdassessment360 {{/str}}</p>
 <form method="post" action="{{url}}" class="mb-4">
@@ -152,16 +161,18 @@
         {{#str}} submitself, mod_cdassessment360 {{/str}}
     </button>
 </form>
+</section>
 {{/isselfevaluating}}
 {{#hashistory}}
 <h2>{{#str}} history, mod_cdassessment360 {{/str}}</h2>
 {{#history}}
+<article class="cd360-panel cd360-result">
 <h3 id="result-{{id}}">{{label}}</h3>
-<p>{{status}}</p>
+<p class="cd360-state">{{status}}</p>
 <dl>
     {{#items}}<dt>{{name}}</dt><dd>{{descriptor}}</dd>{{/items}}
 </dl>
-{{#preview}}<p>{{preview}} · {{#str}} gradecolumn, mod_cdassessment360 {{/str}} {{gradecolumn}}</p>{{/preview}}
+{{#preview}}<div class="cd360-grade"><strong>{{preview}}</strong><span>{{#str}} gradecolumn, mod_cdassessment360 {{/str}} {{gradecolumn}}</span></div>{{/preview}}
 {{#issued}}<p>{{#str}} gradeissued, mod_cdassessment360 {{/str}}</p>{{/issued}}
 {{#canissue}}
 <form method="post" action="{{url}}" class="mb-3">
@@ -181,5 +192,7 @@
     <button class="btn btn-secondary" type="submit">{{#str}} releaseresult, mod_cdassessment360 {{/str}}</button>
 </form>
 {{/canrelease}}
+</article>
 {{/history}}
 {{/hashistory}}
+</div>

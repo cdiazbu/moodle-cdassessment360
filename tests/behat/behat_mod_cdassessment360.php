@@ -112,6 +112,25 @@ class behat_mod_cdassessment360 extends behat_base {
     }
 
     /**
+     * Check that the two workspace panels stack on a phone and stay within the activity.
+     *
+     * @Then the workspace fits a phone screen
+     */
+    public function check_mobile_workspace(): void {
+        if (!getenv('CD360_EVIDENCE')) {
+            return;
+        }
+        $page = new moodle_url($this->getSession()->getCurrentUrl());
+        $login = new moodle_url('/auth/tests/behat/login.php', [
+            'username' => 'instructor', 'wantsurl' => $page->out_as_local_url(false),
+        ]);
+        $runner = getenv('GITHUB_WORKSPACE') . '/plugin/.github/qa/mobile.py';
+        $process = new \Symfony\Component\Process\Process(['/usr/bin/python3', $runner, $login->out(false)]);
+        $process->setTimeout(60);
+        $process->mustRun();
+    }
+
+    /**
      * Remember the actual URL presented by Moodle.
      *
      * @Given I remember the team evidence link

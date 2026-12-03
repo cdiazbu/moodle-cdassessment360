@@ -4,7 +4,7 @@ on:
   push:
     branches: ['feat/**', 'fix/**']
   pull_request:
-    branches: [develop]
+    branches: [develop, main]
 
 permissions:
   contents: read
@@ -106,6 +106,7 @@ jobs:
           test -s "$CD360_EVIDENCE/review-excerpt.png"
           test -s "$CD360_EVIDENCE/grade-preview.png"
           test -s "$CD360_EVIDENCE/assessment-workspace.png"
+          test -s "$CD360_EVIDENCE/workspace-mobile.png"
       - name: Save synthetic accessibility evidence
         if: success() && matrix.db == 'pgsql'
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
@@ -189,7 +190,7 @@ jobs:
           PHP
           mv moodle/mod/cdassessment360 "$staging/moderation"
           # Upgrade the exact candidate already distributed to testers before installing the new ZIP.
-          candidate=0a620c2121861b506105546a9cd142aa1098ed98
+          candidate=ab4f05850fadaca4232bb7fe9d5d27bc6ecefade
           git -C plugin fetch --depth=1 origin "$candidate"
           mkdir moodle/mod/cdassessment360
           git -C plugin archive "$candidate" -- ':(top,glob)*.php' backup classes db lang templates |

@@ -200,6 +200,7 @@ Feature: Close a teacher assessment against a versioned rubric
     And I press "Save and display"
     Then I should see "Assessment workspace"
     And I capture the assessment workspace
+    And the workspace fits a phone screen
     When I am on the "Oral presentation" "cdassessment360 activity" page logged in as "learner"
     And I follow "Linked assignment · Field notes"
     Then I should see "Field notes"
